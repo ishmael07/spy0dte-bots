@@ -6643,5 +6643,17 @@
 "status": "missed",
 "note": "entry 10 min old when first seen"
 }
+},
+"daily-500-261130-C735-4282": {
+"bot": "daily",
+"cap": 500,
+"symbol": "SPY261130C00735000",
+"day": "2026-11-30",
+"sim_in": 1.36,
+"qty": 4,
+"buy": {
+"status": "missed",
+"note": "entry 10 min old when first seen"
+}
 }
 }
