@@ -1,8 +1,8 @@
 {
  "shared": {
-  "equity": 100948.18,
-  "last_equity": 100937.33,
-  "cash": 100948.18,
+  "equity": 100941.0,
+  "last_equity": 100948.03,
+  "cash": 100930.0,
   "daytrades": 0,
   "pdt": false
  }
