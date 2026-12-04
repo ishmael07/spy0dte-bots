@@ -6739,5 +6739,17 @@
 "status": "missed",
 "note": "entry 10 min old when first seen"
 }
+},
+"daily-500-261204-P736-4242": {
+"bot": "daily",
+"cap": 500,
+"symbol": "SPY261204P00736000",
+"day": "2026-12-04",
+"sim_in": 2.26,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 10 min old when first seen"
+}
 }
 }
