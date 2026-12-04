@@ -6785,10 +6785,18 @@
 "qty": 1,
 "buy": {
 "id": "39fedef6-c255-446d-a566-3b1373c09e09",
-"status": "new",
-"fill": null,
-"filled_qty": 0
-}
+"status": "filled",
+"fill": 0.95,
+"filled_qty": 1
+},
+"sell": {
+"id": "f2abf4ee-4ce9-40eb-8ac8-ff239a054c4f",
+"status": "filled",
+"fill": 0.77,
+"filled_qty": 1
+},
+"sim_out": 1.18,
+"pnl": -18.0
 },
 "noise-100-261204-P730-4253": {
 "bot": "noise",
@@ -6809,6 +6817,42 @@
 "day": "2026-12-04",
 "sim_in": 2.31,
 "qty": 4,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
+},
+"sniped1-500-261204-P727-15391": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261204P00727000",
+"day": "2026-12-04",
+"sim_in": 1.04,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
+},
+"noise_plus-100-261204-P730-4257": {
+"bot": "noise_plus",
+"cap": 100,
+"symbol": "SPY261204P00730000",
+"day": "2026-12-04",
+"sim_in": 1.92,
+"qty": 5,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
+},
+"noise_plus-500-261204-P730-4257": {
+"bot": "noise_plus",
+"cap": 500,
+"symbol": "SPY261204P00730000",
+"day": "2026-12-04",
+"sim_in": 1.92,
+"qty": 6,
 "buy": {
 "status": "missed",
 "note": "entry 7 min old when first seen"
