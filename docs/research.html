@@ -54,6 +54,19 @@ table.wrapcells td { white-space:normal; vertical-align:top; min-width:120px; } 
   </section>
 
   <section>
+    <p class="mut">Experiment 6 · Dec 6 2026 · backtest, not live trading</p>
+    <div class="verdict">Trading the move after news: by the time price has jumped, it is too late.</div>
+    <p>The idea: big moves often start on news during market hours, so buy the call or put right after the jump. We measured every sudden move and what happened next.</p>
+    <div class="tscroll"><table class="wrapcells">
+      <tr><th>What jumped</th><th>Jumps</th><th>Kept going afterwards</th><th>Result</th></tr>
+      <tr><td>SPY, more than 0.1% in one minute, 2016 – 2026</td><td>6,942</td><td>46–50% of the time over the next 5 to 30 minutes</td><td>A coin flip. On real option prices the follow trade won 37–40% and lost a little.</td></tr>
+      <tr><td>NVDA, AVGO, TSLA, AAPL, AMD, META, MSFT, AMZN, more than 0.5% in one minute, 2022 – 2026</td><td>5,492</td><td>48–52%</td><td>A coin flip, slightly negative after costs.</td></tr>
+      <tr><td>The same stocks opening more than 5% away from the prior close (mostly earnings)</td><td>234</td><td>37–45% by 10:30</td><td>They tended to give some back: about 0.75% from open to close, in both halves of the data. A lead for a separate single-stock test, not a SPY trade.</td></tr>
+    </table></div>
+    <p>One part did not work: the news feed returned headlines for only 39 of 1,200 SPY jumps, so we could not separate news jumps from the rest. The first row covers all sudden moves together.</p>
+  </section>
+
+  <section>
     <p class="mut">Paper experiment 1 · backtest, not live trading</p>
     <div class="verdict" id="verdict"></div>
     <p><a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4824172">Beat the Market: An Effective Intraday Momentum Strategy for SPY</a> (Zarattini, Aziz, Barbon). The paper reports +1,985% on SPY shares from 2007 to April 2024, using up to 4× leverage. It never trades options.</p>
