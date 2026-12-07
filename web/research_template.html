@@ -37,6 +37,20 @@ table.wrapcells td { white-space:normal; vertical-align:top; min-width:120px; } 
   </section>
 
   <section>
+    <p class="mut">Experiment 9 · Dec 7 2026 · backtest, not live trading</p>
+    <div class="verdict">Sell the crowd, repeated on QQQ: it held in the first period and not in the second.</div>
+    <p>A check on a different market. The rule was copied from SPY without changing anything and run on QQQ's same-day options, 660 days. If the SPY result were only luck from searching SPY data, it would have no reason to appear here. Per contract, 3 strikes wide, held to the close.</p>
+    <div class="tscroll"><table>
+      <tr><th>QQQ, 1:00 pm</th><th>Period</th><th class="r">Trades</th><th class="r">Won</th><th class="r">Average at 2¢</th><th class="r">Average at 5¢</th></tr>
+      <tr><td>Sell the crowded side</td><td>Feb 2024 – Jun 2025</td><td class="r">341</td><td class="r">69%</td><td class="r up">+$15.70</td><td class="r up">+$9.70</td></tr>
+      <tr><td>Sell the other side</td><td>Feb 2024 – Jun 2025</td><td class="r">342</td><td class="r">63%</td><td class="r dn">−$3.10</td><td class="r dn">−$9.10</td></tr>
+      <tr><td>Sell the crowded side</td><td>Jul 2025 – Oct 2026</td><td class="r">319</td><td class="r">65%</td><td class="r up">+$3.00</td><td class="r dn">−$3.00</td></tr>
+      <tr><td>Sell the other side</td><td>Jul 2025 – Oct 2026</td><td class="r">319</td><td class="r">66%</td><td class="r up">+$5.10</td><td class="r dn">−$0.90</td></tr>
+    </table></div>
+    <p>The first period matches SPY closely: the crowded side paid and the other side did not. In the second period the crowded side was no better than the other side on QQQ, and on SPY its lead was small. The 2:00 pm entry shows the same picture. So the effect was real in 2024 – mid 2025 and has been weak since. The paper accounts keep running because real fills are the only way to settle it, but this is a reason to expect less, not more.</p>
+  </section>
+
+  <section>
     <p class="mut">Experiment 7 · Dec 7 2026 · backtest, not live trading</p>
     <div class="verdict">ORB, VWAP, EMA, RSI and riding the open with 0DTE options: 420 versions tested, none made money.</div>
     <p>Thirteen classic day-trading signals, each traded three ways (at-the-money option, in-the-money option, debit spread) with five ways of getting out (hold to 3:50 pm, +50% / −50%, +100% / −40%, one hour, back through VWAP). Real SPY option prices, 687 days, one contract, 5¢ a side. Rules fixed first, picked on Feb 2024 – Jun 2025, judged on Jul 2025 – Oct 2026.</p>
