@@ -22,6 +22,13 @@ td { padding:12px 12px 12px 0; border-bottom:1px solid var(--line); white-space:
   <header><h1>Research</h1><nav><a href="index.html">Learning bots</a><a href="apex.html">Apex</a><a href="edge.html">Edge</a><a href="research.html" aria-current="page">Research</a></nav></header>
 
   <section style="padding-top:8px">
+    <p class="mut">Nightly research desk · runs after every close</p>
+    <div class="verdict" id="labH"></div>
+    <p>Each night the AI reads Edge's trades and its own review notes and proposes up to two new filters. Each one is backtested on 687 real sessions, with the cut-off set on the first period and judged on the second (the two result columns, per trade at 2¢). A fixed statistical bar gives the verdict, not the AI. Nothing changes Edge's rules until you say yes.</p>
+    <div class="tscroll"><table id="lab"></table></div>
+  </section>
+
+  <section>
     <p class="mut">Paper experiment 1 · backtest, not live trading</p>
     <div class="verdict" id="verdict"></div>
     <p><a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4824172">Beat the Market: An Effective Intraday Momentum Strategy for SPY</a> (Zarattini, Aziz, Barbon). The paper reports +1,985% on SPY shares from 2007 to April 2024, using up to 4× leverage. It never trades options.</p>
@@ -137,5 +144,15 @@ function render3() {
   $("f3").innerHTML = head.replace("<th></th>", "<th>Signal</th><th>Days</th>") + Object.keys(N).flatMap((k) => ["all days", "cheap mornings"].map((sub) => { const a = G[`${k}|${sub}|all`];
     return `<tr><td>${N[k]}</td><td>${sub === "all days" ? "All" : "Cheap mornings"}</td><td class="r">${a["0.02"].n}</td>${c(a["0.02"])}${c(a["0.05"])}${P.map((p) => `<td class="r">${m(G[`${k}|${sub}|${p[0]}`]["0.02"])}</td>`).join("")}</tr>`; })).join("");
 }
-render(); render2(); render3();
+function renderLab() {
+  const L = [...(D.lab || [])].reverse(), ok = L.filter((x) => x.verdict === "promising").length;
+  $("labH").textContent = L.length ? `${L.length} ideas tested, ${ok} waiting for your yes or no.` : "First run is after the next close.";
+  const cell = (r) => !r || r.mean == null ? "—" : `<b class="${cls(r.mean)}">${sgn(r.mean, 1)}</b> <span class="mut">${r.n} trades</span>`;
+  $("lab").innerHTML = !L.length ? "" : `<tr><th>Night</th><th>Idea</th><th>From</th><th class="r">Current rule</th><th class="r">With the filter</th><th style="padding-left:28px">Verdict</th></tr>` +
+    L.map((x) => { const s = x.stats["test|0.02"], fail = x.checks.filter((c) => !c.ok).map((c) => c.name);
+      return `<tr><td>${x.day.slice(5)}</td><td style="white-space:normal;min-width:300px"><b>${x.account === "buy" ? "Calls & puts" : "XSP range"}:</b> only on days with a ${x.keep_when} value for: ${x.what}.${x.by === "ai" ? `<br><span class="mut">${x.hypothesis.replace(/[<>&]/g, "")}</span>` : ""}</td>
+        <td>${x.by === "ai" ? "AI · " + x.source : "checklist"}</td><td class="r">${cell(s.base)}</td><td class="r">${cell(s.kept)}</td>
+        <td style="white-space:normal;min-width:200px;padding-left:28px">${x.verdict === "promising" ? `<b class="up">Passed</b><br><span class="mut">waiting for your yes or no</span>` : `<b class="dn">Rejected</b><br><span class="mut">failed: ${fail[0] || ""}${fail.length > 1 ? " +" + (fail.length - 1) + " more" : ""}</span>`}</td></tr>`; }).join("");
+}
+render(); render2(); render3(); renderLab();
 </script>

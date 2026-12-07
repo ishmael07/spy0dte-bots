@@ -11,6 +11,8 @@ data["days"] = [dict(day=d["day"], trades=[{k: (round(t[k], 5) if isinstance(t[k
 data["structures"] = json.load(open(os.path.join(ROOT, "data", "research_structures.json")))["summary"]
 data["filters"] = json.load(open(os.path.join(ROOT, "data", "research_filters.json")))
 data["signals"] = json.load(open(os.path.join(ROOT, "data", "research_signals.json")))
+lab = os.path.join(ROOT, "alpaca", "runtime", "data", "live", "edge_lab.json")
+data["lab"] = json.load(open(lab)) if os.path.exists(lab) else []
 page = open(os.path.join(ROOT, "web", "research_template.html")).read().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "research.html")
 open(out, "w").write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
