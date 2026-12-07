@@ -46,6 +46,16 @@ td { padding:12px 12px 12px 0; border-bottom:1px solid var(--line); white-space:
     <div class="tscroll tall"><table id="trades"></table></div>
   </section>
 
+
+  <section>
+    <p class="mut">Paper experiment 2 · backtest, not live trading</p>
+    <div class="verdict">Selling calls is no better than selling puts. One structure survives, only if fills are cheap.</div>
+    <p>The 0DTE papers (Almeida and co-authors, Dim-Eraker-Vilkov, Beckmeyer) say the premium sits on the call side after 2022 and that after real spreads nothing is left. We tested the defined-risk versions on our prices: a credit spread 0.4% above or below SPY, the condor, and a narrow at-the-money butterfly, entered at 12:00, 13:00 or 14:00 and held to the close. Strikes, widths and times were fixed before the run.</p>
+    <p>We have trade prices, not quotes, so the cost of crossing the spread is an assumption. Each row shows the average per trade at 1¢, 2¢ and 5¢ paid per leg, with its 95% range.</p>
+    <div class="seg" id="tSeg" role="group" aria-label="Entry time"><button data-v="12:00">12:00</button><button data-v="13:00">13:00</button><button data-v="14:00">14:00</button></div>
+    <div class="tscroll"><table id="st"></table></div>
+    <p class="mut" style="margin-top:16px">The 2-wide butterfly at 14:00 is the same bet as Edge's XSP range trade. It is positive at 2¢ in all three periods and negative at 5¢, and it is the best of 15 tests, so some of it is luck. What XSP fills really cost decides it.</p>
+  </section>
   <section>
     <h2>The rule</h2>
     <p>Every half hour from 10:00 to 15:30: if SPY is above its normal range for that time of day (the 14-day average move from the open), go long; below it, go short. Exit at the next half-hour check where price is back inside the range or on the wrong side of VWAP. Flat at the close.</p>
@@ -85,5 +95,15 @@ function render() {
       <td class="r">${t.o_in?.toFixed(2) ?? "—"}</td><td class="r">${t.o_out?.toFixed(2) ?? "—"}</td><td class="r ${cls(t.sh_ret)}">${(100 * t.sh_ret).toFixed(2)}%</td>
       <td class="r ${cls(t["op0.02"])}">${t["op0.02"] == null ? "—" : sgn(t["op0.02"])}</td><td class="r ${cls(t["op0.05"])}">${t["op0.05"] == null ? "—" : sgn(t["op0.05"])}</td></tr>`).join("");
 }
-render();
+let tsel = "14:00";
+function render2() {
+  for (const b of $("tSeg").querySelectorAll("button")) { b.setAttribute("aria-pressed", b.dataset.v === tsel); b.onclick = () => { tsel = b.dataset.v; render2(); }; }
+  const X = D.structures, names = [...new Set(Object.keys(X).map((k) => k.split("|")[0]))];
+  const cell = (r) => `<td class="r"><b class="${r.lo > 0 ? "up" : r.hi < 0 ? "dn" : ""}">${sgn(r.mean, 1)}</b><br><span class="mut">${sgn(r.lo, 1)} to ${sgn(r.hi, 1)}</span></td>`;
+  const pp = (n, p) => { const r = X[`${n}|${tsel}|${p}`]; return r ? `<span class="${cls(r["0.02"].mean)}">${sgn(r["0.02"].mean, 1)}</span>` : "—"; };
+  $("st").innerHTML = `<tr><th>Structure</th><th class="r">Trades</th><th class="r">At risk</th><th class="r">Won</th><th class="r">Per trade, 1¢</th><th class="r">Per trade, 2¢</th><th class="r">Per trade, 5¢</th><th class="r">2¢ by period</th></tr>` +
+    names.map((n) => { const a = X[`${n}|${tsel}|all`]; if (!a) return ""; const m = a["0.02"];
+      return `<tr><td>${n[0].toUpperCase() + n.slice(1)}</td><td class="r">${m.n}</td><td class="r">$${Math.round(m.risk)}</td><td class="r">${Math.round(100 * m.win)}%</td>${cell(a["0.01"])}${cell(a["0.02"])}${cell(a["0.05"])}<td class="r">${pp(n, "design")} · ${pp(n, "test")} · ${pp(n, "live")}</td></tr>`; }).join("");
+}
+render(); render2();
 </script>
