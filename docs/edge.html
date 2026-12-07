@@ -1,0 +1,221 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Edge · SPY 0DTE</title></head><body>
+<style>
+:root { --bg:#fff; --fg:#0b0d12; --muted:#5b6472; --line:#e6e8ec; --soft:#f5f6f8; --up:#0a8f4e; --down:#d1343a; --accent:#2457f5;
+  --f:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Helvetica,Arial,sans-serif; --num:ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
+* { box-sizing:border-box; } html { background:var(--bg); }
+body { margin:0; font:17px/1.5 var(--f); color:var(--fg); -webkit-font-smoothing:antialiased; }
+.wrap { max-width:1080px; margin:0 auto; padding:28px 24px 96px; }
+header { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:28px; }
+h1 { font-size:30px; letter-spacing:-.02em; margin:0; }
+h2 { font-size:22px; letter-spacing:-.01em; margin:0 0 16px; }
+nav a { color:var(--muted); text-decoration:none; padding:8px 14px; border-radius:999px; font-weight:500; }
+nav a[aria-current] { color:var(--fg); background:var(--soft); }
+.bar { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:28px; }
+.seg { display:inline-flex; background:var(--soft); border-radius:999px; padding:4px; }
+.seg button { font:500 16px var(--f); color:var(--muted); background:none; border:0; padding:9px 18px; border-radius:999px; cursor:pointer; }
+.seg button[aria-pressed="true"] { background:#fff; color:var(--fg); box-shadow:0 1px 3px rgba(11,13,18,.12); }
+.seg button:focus-visible, nav a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.hero { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:32px; padding:8px 0 36px; border-bottom:1px solid var(--line); }
+@media (max-width:820px) { .hero { grid-template-columns:1fr; gap:20px; } }
+.k { display:block; color:var(--muted); font-size:16px; margin-bottom:6px; }
+.big { font:600 64px/1 var(--f); letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+.mid { font:600 34px/1.1 var(--f); letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.sub { display:block; margin-top:10px; font-size:17px; }
+.up { color:var(--up); } .dn { color:var(--down); } .mut { color:var(--muted); }
+section { padding:36px 0; border-bottom:1px solid var(--line); }
+section:last-child { border-bottom:0; }
+.state { font-size:22px; font-weight:600; letter-spacing:-.01em; }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:#c3c8d0; margin-right:10px; vertical-align:2px; }
+.dot.on { background:var(--up); }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:36px; } @media (max-width:820px) { .two { grid-template-columns:1fr; } }
+.card { background:var(--soft); border-radius:16px; padding:20px 22px; }
+.card + .card { margin-top:12px; }
+.card b { font-weight:600; }
+dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:8px 18px; } dt { color:var(--muted); } dd { margin:0; }
+#chart, #equity { height:300px; }
+ul.log { list-style:none; margin:0; padding:0; max-height:320px; overflow:auto; }
+ul.log li { display:grid; grid-template-columns:86px 1fr; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); }
+ul.log .tm { font-family:var(--num); color:var(--muted); font-size:15px; padding-top:2px; }
+.tscroll { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+th { text-align:left; color:var(--muted); font-weight:500; padding:10px 12px 10px 0; border-bottom:1px solid var(--line); white-space:nowrap; }
+td { padding:13px 12px 13px 0; border-bottom:1px solid var(--line); white-space:nowrap; }
+th.r, td.r { text-align:right; padding-right:0; padding-left:12px; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:24px; margin:24px 0 8px; } @media (max-width:820px) { .stats { grid-template-columns:1fr 1fr; } }
+.empty { color:var(--muted); }
+p { margin:0 0 12px; max-width:70ch; }
+</style>
+<div class="wrap">
+  <header>
+    <h1>Edge</h1>
+    <nav><a href="index.html">Learning bots</a><a href="apex.html">Apex</a><a href="edge.html" aria-current="page">Edge</a></nav>
+  </header>
+
+  <div class="bar">
+    <div class="seg" id="acctSeg" role="group" aria-label="Account"><button data-v="buy">Calls &amp; puts</button><button data-v="range">XSP range</button></div>
+    <div class="seg" id="viewSeg" role="group" aria-label="Numbers shown"><button data-v="real">Real broker fills</button><button data-v="sim">Simulation</button></div>
+  </div>
+
+  <div class="hero">
+    <div><span class="k" id="balK"></span><span class="big" id="bal"></span><span class="sub" id="balS"></span></div>
+    <div><span class="k">Today</span><span class="mid" id="today"></span><span class="sub mut" id="todayS"></span></div>
+    <div><span class="k">Real minus simulation</span><span class="mid" id="gap"></span><span class="sub mut" id="gapS"></span></div>
+  </div>
+
+  <section>
+    <div class="state" id="state"></div>
+    <p class="mut" id="upd" style="margin-top:8px"></p>
+    <div id="tradeNow" style="margin-top:20px"></div>
+  </section>
+
+  <section class="two">
+    <div><h2>This morning's thesis</h2><div id="thesis"></div></div>
+    <div><h2>Engine log</h2><ul class="log" id="log"></ul></div>
+  </section>
+
+  <section><h2>SPY today</h2><div id="chart"></div></section>
+
+  <section>
+    <h2 id="recH">Track record</h2>
+    <div id="equity"></div>
+    <div class="stats" id="stats"></div>
+    <div class="tscroll"><table id="hist"></table></div>
+  </section>
+
+  <section><h2>Nightly review</h2><div id="journal"></div></section>
+
+  <section>
+    <h2>The same rules on 677 past days</h2>
+    <p>Each row starts a fresh $500 account at the start of that period and runs these exact rules on real option prices. The range play is priced on SPY options as a stand-in for XSP, at two guesses for what XSP's wider spread costs.</p>
+    <div class="tscroll"><table id="bt"></table></div>
+    <p class="mut" style="margin-top:16px">Where it starts decides a lot: the same rules turned $500 into thousands in one period and nearly emptied it in another. That is why this runs on paper first.</p>
+  </section>
+
+  <section>
+    <h2>How it trades</h2>
+    <div class="two">
+      <div class="card"><b>Calls &amp; puts</b><p style="margin-top:8px">Buys one at-the-money SPY call or put when SPY breaks out of its normal range for the time of day, and only on mornings when options are cheap (the 9:33 straddle prices a move under 0.45%). Sells when SPY closes back inside the range, or at 3:40. The most it can lose is what it paid.</p></div>
+      <div class="card" style="margin-top:0"><b>XSP range</b><p style="margin-top:8px">At 2:00 it sells an XSP iron fly: a bet that the S&amp;P 500 finishes near where it is. It collects cash up front, keeps it if the index sits still, and holds to the cash settlement at the bell. The most it can lose is fixed and set aside when the trade opens. Skips Fed days and wild mornings.</p></div>
+    </div>
+    <p style="margin-top:20px">Size follows the balance: one contract for every $600 in the account. The AI reads the news before the open and again before 2:00; it can halve a trade or cancel it, never add to one.</p>
+  </section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const D = {"liveUrl":"https://api.github.com/repos/ishmael07/spy0dte-bots/contents/live.json?ref=live","ledger":{},"edge":{},"journal":[],"backtest":{"buy|design|0.02":{"end":3545.0,"n":63,"low":500.0},"buy|test|0.02":{"end":157.0,"n":39,"low":157.1},"buy|live|0.02":{"end":1393.0,"n":7,"low":468.1},"buy|all|0.02":{"end":7458.0,"n":182,"low":500.0},"range|design|0.02":{"end":51882.0,"n":287,"low":313.5},"range|test|0.02":{"end":39.0,"n":25,"low":39.0},"range|live|0.02":{"end":751.0,"n":19,"low":443.0},"range|all|0.02":{"end":123462.0,"n":597,"low":313.5},"range|design|0.05":{"end":689.0,"n":276,"low":218.5},"range|test|0.05":{"end":64.0,"n":19,"low":64.0},"range|live|0.05":{"end":517.0,"n":19,"low":389.0},"range|all|0.05":{"end":76.0,"n":299,"low":75.8}},"start":500.0,"startDay":"2026-12-07","day":"2026-12-06","spy":[],"marketOpen":false};
+const $ = (id) => document.getElementById(id);
+const esc = (x) => String(x ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+const usd = (x, d = 2) => (x < 0 ? "−$" : "$") + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const sgn = (x) => (x >= 0 ? "+" : "−") + "$" + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cls = (x) => (x > 0 ? "up" : x < 0 ? "dn" : "");
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let acct = "buy", view = "real", E = D.edge || {}, L = D.ledger || {}, spy = D.spy || [], chart, cand, marks, lines = [], eq, eqReal, eqSim;
+try { acct = localStorage.getItem("edgeAcct") || acct; view = localStorage.getItem("edgeView") || view; } catch {}
+const START = D.start;
+const key = () => (view === "real" ? "pnl" : "sim_pnl");
+const etEpoch = (day, hms) => { if (!hms) return null; const [h, m, s] = hms.split(":").map(Number);
+  const probe = new Date(day + "T12:00:00Z"); const et = new Date(probe.toLocaleString("en-US", { timeZone: "America/New_York" }));
+  const off = Math.round((probe - et) / 3.6e6); return Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), h + off, m, s || 0) / 1000; };
+const label = (t) => t.play === "ride" ? `${t.side === "C" ? "Call" : "Put"} ${t.strike ?? ""}` : t.strike ? `Iron fly ${t.strike - t.width}/${t.strike}/${t.strike + t.width}` : "Iron fly";
+const chartOpts = () => ({ layout: { background: { color: "transparent" }, textColor: css("--muted"), fontFamily: css("--f"), fontSize: 14, attributionLogo: false },
+  grid: { vertLines: { visible: false }, horzLines: { color: css("--line") } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
+  crosshair: { mode: 0 }, autoSize: true,
+  localization: { timeFormatter: (t) => new Date(t * 1000).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) } });
+
+function trades() { const live = (E.trades || []).filter((t) => t.acct === acct); const done = ((L[acct] || {}).trades || []).filter((t) => !live.some((x) => x.tag === t.tag)); return done.concat(live); }
+
+function render() {
+  for (const [id, cur, set] of [["acctSeg", acct, (v) => (acct = v)], ["viewSeg", view, (v) => (view = v)]])
+    for (const b of $(id).querySelectorAll("button")) { b.setAttribute("aria-pressed", b.dataset.v === cur);
+      b.onclick = () => { set(b.dataset.v); try { localStorage.setItem("edgeAcct", acct); localStorage.setItem("edgeView", view); } catch {} render(); }; }
+  const tr = trades(), closed = tr.filter((t) => t.booked);
+  const real = closed.reduce((s, t) => s + (t.pnl || 0), 0), sim = closed.reduce((s, t) => s + (t.sim_pnl || 0), 0);
+  const net = view === "real" ? real : sim, bal = START + net;
+  $("balK").textContent = (acct === "buy" ? "Calls & puts account" : "XSP range account") + (view === "real" ? " · real broker fills" : " · simulation");
+  $("bal").textContent = usd(bal);
+  $("balS").innerHTML = `<span class="${cls(net)}">${sgn(net)} (${(100 * net / START).toFixed(1)}%)</span> <span class="mut">since ${esc(D.startDay)}, started with ${usd(START, 0)}</span>`;
+  const day = E.day || D.day, td = closed.filter((t) => t.day === day), tnet = td.reduce((s, t) => s + (t[key()] || 0), 0);
+  $("today").innerHTML = td.length ? `<span class="${cls(tnet)}">${sgn(tnet)}</span>` : "—";
+  $("todayS").textContent = td.length ? `${td.length} trade${td.length > 1 ? "s" : ""} closed` : "no closed trade";
+  const gap = real - sim, missed = closed.filter((t) => t.status === "missed").length;
+  $("gap").innerHTML = closed.length ? `<span class="${cls(gap)}">${sgn(gap)}</span>` : "—";
+  $("gapS").textContent = closed.length ? `${closed.length} trades · ${missed} missed by the real account` : "no trades yet";
+  // state
+  const open = D.marketOpen || (E.updated && Date.now() / 1000 - E.updated < 180);
+  const plan = (E.plan || {})[acct];
+  $("state").innerHTML = `<span class="dot ${open ? "on" : ""}"></span>` + esc(open ? plan || "Starting up" : "Market closed");
+  $("upd").textContent = E.updated ? `Engine last heard from ${new Date(E.updated * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit", second: "2-digit" })} ET` + (E.imp ? ` · 9:33 options priced a ${(+E.imp).toFixed(2)}% move` : "") : "Engine has not run yet — first session is the next market open.";
+  const cur = tr.filter((t) => t.day === day && !t.booked);
+  $("tradeNow").innerHTML = cur.map((t) => `<div class="card"><b>${esc(label(t))} ×${t.qty ?? ""}</b> · opened ${esc(t.t_in)}<dl style="margin-top:10px">` +
+    (t.play === "ride" ? `<dt>Paid</dt><dd>${t.fill_in != null ? (+t.fill_in).toFixed(2) : "working"} (simulation ${(+t.sim_in).toFixed(2)})</dd><dt>Now</dt><dd>${t.mark != null ? (+t.mark).toFixed(2) : "—"}</dd>`
+      : `<dt>Credit</dt><dd>${t.credit != null ? (+t.credit).toFixed(2) : "working at " + (t.limit ?? "—")} (simulation ${(+t.sim_in).toFixed(2)})</dd><dt>Index</dt><dd>${t.level_now ?? t.xsp_in} now · sold at ${t.xsp_in}</dd><dt>Most it can lose</dt><dd>${usd(t.risk || 0, 0)}</dd>`) + `</dl></div>`).join("");
+  // thesis
+  const th = E.thesis, ck = E.check;
+  $("thesis").innerHTML = th ? `<div class="card"><dl><dt>Expect</dt><dd>${esc(th.expectation)}</dd><dt>What changed</dt><dd>${esc(th.what_changed)}</dd><dt>Why it matters</dt><dd>${esc(th.mechanism)}</dd>
+    <dt>Wrong if</dt><dd>${esc(th.invalidation)}</dd>${(th.events || []).length ? `<dt>Calendar</dt><dd>${th.events.map(esc).join("<br>")}</dd>` : ""}
+    <dt>Big-move odds</dt><dd>${Math.round(100 * th.p_big_move)}%</dd><dt>Risk call</dt><dd>calls &amp; puts <b>${esc(th.buy_risk)}</b> · range <b>${esc(th.range_risk)}</b> — ${esc(th.why)}</dd>
+    ${ck ? `<dt>1:57 check</dt><dd>range <b>${esc(ck.range_risk)}</b> — ${esc(ck.why)}</dd>` : ""}</dl></div>`
+    : `<p class="empty">${E.ai_on === false ? "AI desk is off (no API key in this run). The rules trade without it." : "Written at 9:15 ET each trading day."}</p>`;
+  const ev = (E.events || []).filter((e) => !/stream (connected|dropped)/.test(e.msg)).slice(-60).reverse();
+  $("log").innerHTML = ev.map((e) => `<li><span class="tm">${esc(e.t)}</span><span>${esc(e.msg)}</span></li>`).join("") || `<li class="empty" style="display:block">Nothing yet.</li>`;
+  // SPY chart
+  if (!chart) { chart = LightweightCharts.createChart($("chart"), chartOpts());
+    cand = chart.addSeries(LightweightCharts.CandlestickSeries, { upColor: css("--up"), downColor: css("--down"), borderVisible: false, wickUpColor: css("--up"), wickDownColor: css("--down") });
+    marks = LightweightCharts.createSeriesMarkers(cand, []); }
+  cand.setData(spy.map((b) => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] })));
+  for (const l of lines) cand.removePriceLine(l); lines = [];
+  const lv = E.levels || {};
+  const pl = (price, title) => price && lines.push(cand.createPriceLine({ price, color: css("--muted"), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title }));
+  if (acct === "buy") { pl(lv.ub, "call above"); pl(lv.lb, "put below"); }
+  const times = spy.map((b) => b[0]), snap = (t) => times.length ? times.reduce((b, x) => (Math.abs(x - t) < Math.abs(b - t) ? x : b), times[0]) : t, mk = [];
+  for (const t of tr.filter((t) => t.day === day && t.status !== "missed")) { const ti = etEpoch(day, t.t_in), to = etEpoch(day, t.t_out);
+    if (ti) mk.push({ time: snap(ti), position: "belowBar", shape: "arrowUp", color: css("--accent"), text: label(t) });
+    if (to && t.booked && times.length) mk.push({ time: snap(Math.min(to, times[times.length - 1])), position: "aboveBar", shape: "circle", color: (t[key()] || 0) >= 0 ? css("--up") : css("--down"), text: sgn(t[key()] || 0) }); }
+  mk.sort((a, b) => a.time - b.time); marks.setMarkers(mk); if (spy.length) chart.timeScale().fitContent();
+  // record
+  $("recH").textContent = "Track record · " + (view === "real" ? "real broker fills" : "simulation");
+  if (!eq) { eq = LightweightCharts.createChart($("equity"), chartOpts());
+    eqSim = eq.addSeries(LightweightCharts.LineSeries, { color: "#b6bcc6", lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+    eqReal = eq.addSeries(LightweightCharts.LineSeries, { color: css("--accent"), lineWidth: 3, priceLineVisible: false }); }
+  const t0 = etEpoch(D.startDay, "09:30:00"); let br = START, bs = START; const pr = [{ time: t0, value: START }], ps = [{ time: t0, value: START }];
+  closed.forEach((t, n) => { br += t.pnl || 0; bs += t.sim_pnl || 0; t._bal = view === "real" ? br : bs; const tm = Math.max(etEpoch(t.day, t.t_out || t.t_in) || t0, pr[pr.length - 1].time + 1);
+    pr.push({ time: tm, value: +br.toFixed(2) }); ps.push({ time: tm, value: +bs.toFixed(2) }); });
+  eqReal.setData(pr); eqSim.setData(ps); eqReal.applyOptions({ color: view === "real" ? css("--accent") : "#b6bcc6", lineWidth: view === "real" ? 3 : 2 }); eqSim.applyOptions({ color: view === "sim" ? css("--accent") : "#b6bcc6", lineWidth: view === "sim" ? 3 : 2 }); eq.timeScale().fitContent();
+  const taken = closed.filter((t) => view === "sim" ? t.sim_in != null : t.status !== "missed"), wins = taken.filter((t) => (t[key()] || 0) > 0).length;
+  const best = taken.reduce((m, t) => Math.max(m, t[key()] || 0), 0), worst = taken.reduce((m, t) => Math.min(m, t[key()] || 0), 0);
+  $("stats").innerHTML = [["Trades", taken.length], ["Won", taken.length ? Math.round(100 * wins / taken.length) + "%" : "—"], ["Best", taken.length ? sgn(best) : "—"], ["Worst", taken.length ? sgn(worst) : "—"]]
+    .map(([k, v]) => `<div><span class="k">${k}</span><span class="mid">${v}</span></div>`).join("");
+  $("hist").innerHTML = closed.length ? `<tr><th>Day</th><th>Trade</th><th class="r">Qty</th><th class="r">In</th><th class="r">Out</th><th class="r">Real</th><th class="r">Simulation</th><th class="r">Balance</th></tr>` +
+    [...closed].reverse().map((t) => { const ride = t.play === "ride", miss = t.status === "missed";
+      const i = view === "real" ? (ride ? t.fill_in : t.credit) : t.sim_in, o = ride ? (view === "real" ? t.fill_out : t.sim_out) : t.xsp_out;
+      return `<tr><td>${esc(t.day.slice(5))}</td><td>${esc(label(t))}${miss ? ` <span class="mut">· missed: ${esc(t.why || "")}</span>` : ""}</td><td class="r">${t.qty ?? "—"}</td>
+        <td class="r">${i != null ? (+i).toFixed(2) : "—"}</td><td class="r">${o != null ? (+o).toFixed(2) : "—"}</td>
+        <td class="r ${cls(t.pnl)}">${miss ? "—" : sgn(t.pnl || 0)}</td><td class="r ${cls(t.sim_pnl)}">${t.sim_in != null ? sgn(t.sim_pnl || 0) : "—"}</td><td class="r">${usd(t._bal)}</td></tr>`; }).join("")
+    : `<tr><td class="empty">No closed trades yet. The first session is ${esc(D.startDay)}.</td></tr>`;
+  // journal
+  const J = (D.journal || []).slice(-12).reverse(), scored = (D.journal || []).filter((j) => j.p_big_move != null);
+  const brier = scored.length ? scored.reduce((s, j) => s + (j.p_big_move - (j.big ? 1 : 0)) ** 2, 0) / scored.length : null;
+  $("journal").innerHTML = (brier != null && scored.length >= 5 ? `<p>AI big-move forecasts scored over ${scored.length} days: <b>${brier.toFixed(3)}</b> (0.21 is what always guessing the base rate scores; lower is better).</p>` : "") +
+    (J.length ? J.map((j) => `<div class="card"><b>${esc(j.day)}</b> · SPY ${j.move > 0 ? "+" : ""}${j.move}% · calls &amp; puts <span class="${cls(j.pnl.buy)}">${sgn(j.pnl.buy)}</span> · range <span class="${cls(j.pnl.range)}">${sgn(j.pnl.range)}</span>
+      ${j.lesson ? `<dl style="margin-top:10px"><dt>What happened</dt><dd>${esc(j.what_happened)}</dd><dt>Thesis</dt><dd>${esc((j.thesis_grade || "").replace("_", " "))}</dd><dt>Lesson</dt><dd>${esc(j.lesson)}</dd><dt>To test</dt><dd>${esc(j.proposal)}</dd></dl>` : ""}</div>`).join("")
+      : `<p class="empty">Written after each close: what happened, whether the morning thesis held, one lesson, and one rule change to test on the history before it is ever used.</p>`);
+  // backtest
+  const B = D.backtest || {}, per = [["design", "Feb 2024 – Jun 2025"], ["test", "Jul 2025 – Oct 8 2026"], ["live", "Oct 9 – Dec 4 2026"]];
+  const cell = (k) => { const r = B[k]; return r ? `<td class="r"><b class="${cls(r.end - START)}">${usd(r.end, 0)}</b> <span class="mut">low ${usd(r.low, 0)} · ${r.n} trades</span></td>` : `<td class="r">—</td>`; };
+  $("bt").innerHTML = `<tr><th>$500 started</th><th class="r">Calls &amp; puts</th><th class="r">XSP range, cheap fills</th><th class="r">XSP range, costly fills</th></tr>` +
+    per.map(([p, name]) => `<tr><td>${name}</td>${cell(`buy|${p}|0.02`)}${cell(`range|${p}|0.02`)}${cell(`range|${p}|0.05`)}</tr>`).join("");
+}
+
+async function poll() {
+  let wait = 70000;
+  try {
+    const r = await fetch(D.liveUrl, { cache: "no-cache", headers: { Accept: "application/vnd.github.raw+json" } });
+    if (r.ok) { const j = await r.json(); if (j.edge && (j.edge.updated || 0) >= (E.updated || 0)) { E = j.edge; if (j.spy && j.spy.length) spy = j.spy; render(); } }
+    else if (r.status === 403 || r.status === 429) { const reset = +r.headers.get("x-ratelimit-reset"); wait = Math.max(60000, reset * 1000 - Date.now() + 3000); }
+  } catch {}
+  setTimeout(poll, document.hidden ? Math.max(wait, 300000) : wait);
+}
+render(); poll();
+</script>
+
+</body></html>

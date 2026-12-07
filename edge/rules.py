@@ -1,0 +1,76 @@
+"""Edge — the rules, in one place. The live engine, the simulation and the 677-day backtest all import this file,
+so a number changed here changes all three.
+
+Two separate $500 accounts, one play each, at most one trade a day per account:
+
+  BUY    (account "buy")   buy an at-the-money SPY call or put on the first breakout of the day's normal range
+         (apex.core ride rule), only on days when the 9:33 straddle is cheap (implied move < 0.45% of SPY). Out when
+         SPY closes back inside the range, or at 15:40. Most it can lose: what it paid.
+  RANGE  (account "range") at 14:00 sell an XSP iron fly (sell the at-the-money call and put, buy the call and put
+         WIDTH points away) and hold it to the cash settlement at the bell. Most it can lose: WIDTH x 100 - credit,
+         set aside up front. Skipped on Fed-decision days and when the 9:33 straddle is very expensive (>= 0.80%).
+
+Size follows the balance: one contract per LOT_CAPITAL dollars in the account (so a second contract at 2x, a third
+at 3x ...), never less than one while one still fits, and the pre-market AI brief can only cut it (never add).
+Why $600 a contract: on 677 days one contract of either play had a worst losing run of $500-1,100, and the
+variance/mean ("Kelly") capital per contract was $430-720 for the range play. $500 is therefore a full-size bet:
+the account can be wiped out (never more than that). lab5/edge_bt.py shows what that looked like in each period.
+Evidence and caveats: lab5/atlas*.py, lab5/edge_bt.py, reports/SPY 0DTE winning strategy research.md.
+"""
+START_CASH = 500.0
+START_DAY = "2026-12-07"
+
+LOT_CAPITAL = 600.0    # dollars of balance per contract
+MAX_LOTS = 20          # ceiling on contracts per trade (keeps the backtest inside what XSP could fill)
+MAX_F = 0.50           # one contract may never cost / risk more than this share of the balance
+RIDE_DIAL_MAX = 0.45   # ride only when the 9:33 implied move is below this (% of SPY)
+RANGE_DIAL_MAX = 0.80  # range skipped at or above this
+RANGE_BAR = 270        # 14:00 ET (minute index, 0 = 9:30)
+RIDE_END = 371         # Session end -> ride is flat on the 15:40 bar (Alpaca starts closing expiring SPY options ~15:45)
+WIDTHS = (3, 2)        # iron-fly wing distance, widest that fits first
+MIN_CREDIT_SHARE = 0.25  # don't sell a fly that pays less than this share of its width (stale / crossed quotes)
+
+# Fed decision days (statement 14:00 ET): no range trade.
+FOMC = {"2024-01-31", "2024-03-20", "2024-05-01", "2024-06-12", "2024-07-31", "2024-09-18", "2024-11-07", "2024-12-18",
+        "2025-01-29", "2025-03-19", "2025-05-07", "2025-06-18", "2025-07-30", "2025-09-17", "2025-10-29", "2025-12-10",
+        "2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09",
+        "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-10-27", "2027-12-08"}
+
+AI_MULT = {"normal": 1.0, "reduce": 0.5, "skip": 0.0}
+
+
+def ride_ok(imp_pct):
+    return imp_pct is not None and imp_pct == imp_pct and imp_pct < RIDE_DIAL_MAX
+
+
+def range_ok(day, imp_pct):
+    return day not in FOMC and imp_pct is not None and imp_pct == imp_pct and imp_pct < RANGE_DIAL_MAX
+
+
+def qty_for(equity, worst_per_contract, ai="normal"):
+    """contracts for a trade whose worst case is worst_per_contract dollars each; 0 = don't trade"""
+    m = AI_MULT.get(ai, 1.0)
+    if m == 0 or worst_per_contract <= 0 or worst_per_contract > MAX_F * equity:
+        return 0
+    return min(MAX_LOTS, max(1, int(m * equity // LOT_CAPITAL)))
+
+
+def ride_pick(equity, asks, ai="normal"):
+    """asks: [(strike, ask), ...] ordered at-the-money first, then one and two strikes out. -> (strike, ask, qty) or None"""
+    for k, ask in asks[:3]:
+        q = qty_for(equity, ask * 100, ai)
+        if q:
+            return k, ask, q
+    return None
+
+
+def range_pick(equity, credits, ai="normal"):
+    """credits: {width: net credit per share}. -> (width, credit, qty) or None"""
+    for w in WIDTHS:
+        cr = credits.get(w)
+        if cr is None or cr != cr or cr < MIN_CREDIT_SHARE * w or cr >= w:
+            continue
+        q = qty_for(equity, (w - cr) * 100, ai)
+        if q:
+            return w, cr, q
+    return None

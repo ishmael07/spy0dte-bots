@@ -47,10 +47,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Apex: real-time websocket engine (ticks, option quotes, news) placing its own paper orders
-          (python -u apex/stream.py --max-minutes 336 2>&1 | sed -u 's/^/[apex] /') &
+          # Real-time engines (Apex + Edge) behind one hub: Alpaca allows a single data stream per key, so they share it
+          (python -u edge/hub.py --max-minutes 336 2>&1 | sed -u 's/^/[hub] /') &
           python alpaca/run.py --max-minutes 340 --publish-every 6 --orders
           wait
-          # final save of Apex state after both processes are done
+          # final save after all processes are done (Edge settles at the bell and writes its review after run.py's last publish)
+          (cd alpaca/runtime && python ../../edge/page.py && cp web/edge.html ../../docs/edge.html) || true
           git add alpaca/runtime/data/live docs || true
           git diff --cached --quiet || (git commit -q -m "apex final state" && (git push -q || (git pull -q --rebase -X ours && git push -q)))
