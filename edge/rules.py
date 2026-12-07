@@ -44,6 +44,8 @@ FOMC = {"2024-01-31", "2024-03-20", "2024-05-01", "2024-06-12", "2024-07-31", "2
 FLOW_BAR = 210         # 13:00 ET
 FLOW_LATE = 15         # minutes after 13:00 the flow trade may still open
 FLOW_DATA_LAG = 15     # minutes: the flow is read through 12:45 (Alpaca's free option bars are 15 min delayed)
+FLOW_SLOTS = {"flow": FLOW_BAR, "flow2": 270}   # account -> entry bar. flow2 = the same rule at 14:00 (cp/flow_improve.py: the one
+                                               # other entry time that beat 13:00 in both the design and the test period)
 FLOW_WIDTHS = (3, 2)   # credit-spread width, widest that fits first
 FLOW_MIN_SHARE = 0.20  # don't sell a spread that pays less than this share of its width
 FLOW_MIN_PREMIUM = 5e6 # dollars of option premium that must have traded for the reading to count
@@ -134,3 +136,8 @@ def flow_pick(equity, credits, ai="normal"):
         if q:
             return w, cr, q
     return None
+
+
+def hhmm(bar):
+    """minute index since 9:30 -> 'HH:MM'"""
+    return f"{(570 + bar) // 60}:{(570 + bar) % 60:02d}"
