@@ -6952,6 +6952,14 @@
 "status": "filled",
 "fill": 0.27,
 "filled_qty": 1
-}
+},
+"sell": {
+"id": "f808eae5-d9ec-44cf-9928-0bdc5d7d40da",
+"status": "filled",
+"fill": 0.2,
+"filled_qty": 1
+},
+"sim_out": 0.19,
+"pnl": -7.0
 }
 }
