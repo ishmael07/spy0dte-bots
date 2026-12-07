@@ -1,0 +1,15 @@
+"""Build docs/research.html (static; rebuilt by hand after an experiment, not by the trading loop).
+  python3 research/page.py [out.html]"""
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+data = json.load(open(os.path.join(ROOT, "data", "research_zarattini.json")))
+keep = ("i", "j", "dir", "k", "s_in", "s_out", "o_in", "o_out", "sh_ret", "op0.02", "op0.05")
+data["days"] = [dict(day=d["day"], trades=[{k: (round(t[k], 5) if isinstance(t[k], float) else t[k]) for k in keep} for t in d["trades"]]) for d in data["days"]]
+page = open(os.path.join(ROOT, "web", "research_template.html")).read().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "research.html")
+open(out, "w").write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+                     "<title>Research · SPY 0DTE</title></head><body>\n" + page + "\n</body></html>")
+print("research page", len(page) // 1000, "KB ->", out)

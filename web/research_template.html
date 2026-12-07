@@ -1,0 +1,89 @@
+<style>
+:root { --fg:#0b0d12; --muted:#5b6472; --line:#e6e8ec; --soft:#f5f6f8; --up:#0a8f4e; --down:#d1343a; --accent:#2457f5; --f:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Helvetica,Arial,sans-serif; }
+* { box-sizing:border-box; } body { margin:0; font:17px/1.5 var(--f); color:var(--fg); background:#fff; -webkit-font-smoothing:antialiased; }
+.wrap { max-width:1080px; margin:0 auto; padding:28px 24px 96px; }
+header { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:28px; }
+h1 { font-size:30px; letter-spacing:-.02em; margin:0; } h2 { font-size:22px; letter-spacing:-.01em; margin:0 0 16px; }
+nav a { color:var(--muted); text-decoration:none; padding:8px 14px; border-radius:999px; font-weight:500; } nav a[aria-current] { color:var(--fg); background:var(--soft); }
+section { padding:36px 0; border-bottom:1px solid var(--line); } section:last-child { border-bottom:0; }
+p { margin:0 0 12px; max-width:70ch; } a { color:var(--accent); }
+.verdict { font:600 34px/1.2 var(--f); letter-spacing:-.02em; max-width:22ch; margin:8px 0 16px; }
+.seg { display:inline-flex; background:var(--soft); border-radius:999px; padding:4px; margin-bottom:20px; flex-wrap:wrap; }
+.seg button { font:500 16px var(--f); color:var(--muted); background:none; border:0; padding:9px 18px; border-radius:999px; cursor:pointer; }
+.seg button[aria-pressed="true"] { background:#fff; color:var(--fg); box-shadow:0 1px 3px rgba(11,13,18,.12); }
+.seg button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+#curve { height:320px; } .tscroll { overflow-x:auto; } .tall { max-height:520px; overflow:auto; }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+th { text-align:left; color:var(--muted); font-weight:500; padding:10px 12px 10px 0; border-bottom:1px solid var(--line); white-space:nowrap; position:sticky; top:0; background:#fff; }
+td { padding:12px 12px 12px 0; border-bottom:1px solid var(--line); white-space:nowrap; } th.r, td.r { text-align:right; padding-right:0; padding-left:12px; }
+.up { color:var(--up); } .dn { color:var(--down); } .mut { color:var(--muted); }
+</style>
+<div class="wrap">
+  <header><h1>Research</h1><nav><a href="index.html">Learning bots</a><a href="apex.html">Apex</a><a href="edge.html">Edge</a><a href="research.html" aria-current="page">Research</a></nav></header>
+
+  <section style="padding-top:8px">
+    <p class="mut">Paper experiment 1 · backtest, not live trading</p>
+    <div class="verdict" id="verdict"></div>
+    <p><a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4824172">Beat the Market: An Effective Intraday Momentum Strategy for SPY</a> (Zarattini, Aziz, Barbon). The paper reports +1,985% on SPY shares from 2007 to April 2024, using up to 4× leverage. It never trades options.</p>
+    <p>We ran the paper's rule exactly as published on our <span id="nd"></span> sessions (<span id="span"></span>), first on shares like the paper, then buying one at-the-money 0DTE call or put on the same signals at real traded option prices. Nothing was tuned.</p>
+  </section>
+
+  <section>
+    <h2>Results</h2>
+    <div class="tscroll"><table id="sum"></table></div>
+    <p class="mut" style="margin-top:16px">Grey ranges are 95% bootstrap intervals for the average (per day for shares, per trade for options). Every one of them includes zero.</p>
+  </section>
+
+  <section>
+    <h2>Running total</h2>
+    <div class="seg" id="bookSeg" role="group" aria-label="Book"><button data-v="op0.02">Options, 2¢ slippage</button><button data-v="op0.05">Options, 5¢ slippage</button><button data-v="sh">Shares (the paper)</button></div>
+    <div id="curve"></div>
+  </section>
+
+  <section>
+    <h2>Every trade</h2>
+    <div class="seg" id="perSeg" role="group" aria-label="Period"><button data-v="all">All</button><button data-v="design">Feb 2024 – Jun 2025</button><button data-v="test">Jul 2025 – Oct 8 2026</button><button data-v="live">Oct 9 2026 on</button></div>
+    <div class="tscroll tall"><table id="trades"></table></div>
+  </section>
+
+  <section>
+    <h2>The rule</h2>
+    <p>Every half hour from 10:00 to 15:30: if SPY is above its normal range for that time of day (the 14-day average move from the open), go long; below it, go short. Exit at the next half-hour check where price is back inside the range or on the wrong side of VWAP. Flat at the close.</p>
+    <p>Our fill-ins where the paper is silent: the price at each check is the close of the minute before, shares fill at the next minute's open, options at that minute's last trade plus slippage, and options are sold by 15:44.</p>
+  </section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const D = /*DATA*/null, $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const sgn = (x, d = 0) => (x >= 0 ? "+$" : "−$") + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const cls = (x) => (x > 0 ? "up" : x < 0 ? "dn" : "");
+const hm = (i) => { const m = 570 + Math.min(i, 390); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+const per = (d) => (d < "2025-07-01" ? "design" : d < "2026-10-09" ? "test" : "live");
+let book = "op0.02", pf = "all", chart, line;
+const S = D.summary, A = S.all;
+$("nd").textContent = A.days; $("span").textContent = `${D.days[0].day} to ${D.days[D.days.length - 1].day}`;
+$("verdict").textContent = "The edge did not show up on our data.";
+function render() {
+  for (const [id, cur, set] of [["bookSeg", book, (v) => (book = v)], ["perSeg", pf, (v) => (pf = v)]])
+    for (const b of $(id).querySelectorAll("button")) { b.setAttribute("aria-pressed", b.dataset.v === cur); b.onclick = () => { set(b.dataset.v); render(); }; }
+  const rows = [["all", "All sessions"], ["design", "Feb 2024 – Jun 2025"], ["test", "Jul 2025 – Oct 8 2026"], ["live", "Oct 9 2026 on"]];
+  const ci = (s, u = "$") => `<span class="mut">${u === "$" ? sgn(s.lo, 1) + " to " + sgn(s.hi, 1) : s.lo.toFixed(1) + " to " + s.hi.toFixed(1) + " bp"}</span>`;
+  $("sum").innerHTML = `<tr><th>Period</th><th class="r">Days</th><th class="r">Shares</th><th class="r">Option trades</th><th class="r">Per trade, 2¢</th><th class="r">Total, 2¢</th><th class="r">Per trade, 5¢</th><th class="r">Total, 5¢</th></tr>` +
+    rows.map(([k, n]) => { const r = S[k], a = r["opt_trade_0.02"], b = r["opt_trade_0.05"];
+      return `<tr><td>${n}</td><td class="r">${r.days}</td><td class="r ${cls(r.shares_total_pct)}">${r.shares_total_pct > 0 ? "+" : ""}${r.shares_total_pct}%<br>${ci(r.shares_daily, "bp")}</td><td class="r">${a.n}<br><span class="mut">${Math.round(100 * a.win)}% won</span></td>
+        <td class="r"><b class="${cls(a.mean)}">${sgn(a.mean, 1)}</b><br>${ci(a)}</td><td class="r ${cls(a.sum)}">${sgn(a.sum)}</td><td class="r"><b class="${cls(b.mean)}">${sgn(b.mean, 1)}</b><br>${ci(b)}</td><td class="r ${cls(b.sum)}">${sgn(b.sum)}</td></tr>`; }).join("");
+  if (!chart) { chart = LightweightCharts.createChart($("curve"), { layout: { background: { color: "transparent" }, textColor: css("--muted"), fontFamily: css("--f"), fontSize: 14, attributionLogo: false },
+      grid: { vertLines: { visible: false }, horzLines: { color: css("--line") } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false }, autoSize: true });
+    line = chart.addSeries(LightweightCharts.BaselineSeries, { baseValue: { type: "price", price: 0 }, topLineColor: css("--up"), bottomLineColor: css("--down"), topFillColor1: "rgba(10,143,78,.12)", topFillColor2: "rgba(10,143,78,0)", bottomFillColor1: "rgba(209,52,58,0)", bottomFillColor2: "rgba(209,52,58,.12)", lineWidth: 2, priceLineVisible: false }); }
+  let c = 0; const pts = [];
+  for (const d of D.days) { for (const t of d.trades) c += book === "sh" ? 100 * t.sh_ret : t[book] ?? 0; pts.push({ time: d.day, value: +c.toFixed(2) }); }
+  line.setData(pts); line.applyOptions({ priceFormat: book === "sh" ? { type: "custom", formatter: (v) => v.toFixed(1) + "%" } : { type: "custom", formatter: (v) => sgn(v) } }); chart.timeScale().fitContent();
+  const tr = []; for (const d of D.days) if (pf === "all" || per(d.day) === pf) for (const t of d.trades) tr.push([d.day, t]);
+  $("trades").innerHTML = `<tr><th>Day</th><th>In</th><th>Out</th><th>Trade</th><th class="r">SPY in</th><th class="r">SPY out</th><th class="r">Option in</th><th class="r">Option out</th><th class="r">Shares</th><th class="r">Option, 2¢</th><th class="r">Option, 5¢</th></tr>` +
+    tr.reverse().map(([d, t]) => `<tr><td>${d}</td><td>${hm(t.i)}</td><td>${hm(t.j)}</td><td>${t.dir > 0 ? "Call" : "Put"} ${t.k}</td><td class="r">${t.s_in.toFixed(2)}</td><td class="r">${t.s_out.toFixed(2)}</td>
+      <td class="r">${t.o_in?.toFixed(2) ?? "—"}</td><td class="r">${t.o_out?.toFixed(2) ?? "—"}</td><td class="r ${cls(t.sh_ret)}">${(100 * t.sh_ret).toFixed(2)}%</td>
+      <td class="r ${cls(t["op0.02"])}">${t["op0.02"] == null ? "—" : sgn(t["op0.02"])}</td><td class="r ${cls(t["op0.05"])}">${t["op0.05"] == null ? "—" : sgn(t["op0.05"])}</td></tr>`).join("");
+}
+render();
+</script>

@@ -47,7 +47,7 @@ p { margin:0 0 12px; max-width:70ch; }
 <div class="wrap">
   <header>
     <h1>Edge</h1>
-    <nav><a href="index.html">Learning bots</a><a href="apex.html">Apex</a><a href="edge.html" aria-current="page">Edge</a></nav>
+    <nav><a href="index.html">Learning bots</a><a href="apex.html">Apex</a><a href="edge.html" aria-current="page">Edge</a><a href="research.html">Research</a></nav>
   </header>
 
   <div class="bar">
@@ -84,7 +84,7 @@ p { margin:0 0 12px; max-width:70ch; }
   <section><h2>Nightly review</h2><div id="journal"></div></section>
 
   <section>
-    <h2>The same rules on 677 past days</h2>
+    <h2>The same rules on real prices, Feb 2024 – Nov 2026</h2>
     <p>Each row starts a fresh $500 account at the start of that period and runs these exact rules on real option prices. The range play is priced on SPY options as a stand-in for XSP, at two guesses for what XSP's wider spread costs.</p>
     <div class="tscroll"><table id="bt"></table></div>
     <p class="mut" style="margin-top:16px">Where it starts decides a lot: the same rules turned $500 into thousands in one period and nearly emptied it in another. That is why this runs on paper first.</p>
@@ -199,7 +199,7 @@ function render() {
       ${j.lesson ? `<dl style="margin-top:10px"><dt>What happened</dt><dd>${esc(j.what_happened)}</dd><dt>Thesis</dt><dd>${esc((j.thesis_grade || "").replace("_", " "))}</dd><dt>Lesson</dt><dd>${esc(j.lesson)}</dd><dt>To test</dt><dd>${esc(j.proposal)}</dd></dl>` : ""}</div>`).join("")
       : `<p class="empty">Written after each close: what happened, whether the morning thesis held, one lesson, and one rule change to test on the history before it is ever used.</p>`);
   // backtest
-  const B = D.backtest || {}, per = [["design", "Feb 2024 – Jun 2025"], ["test", "Jul 2025 – Oct 8 2026"], ["live", "Oct 9 – Dec 4 2026"]];
+  const B = D.backtest || {}, per = [["design", "Feb 2024 – Jun 2025"], ["test", "Jul 2025 – Oct 8 2026"], ["live", "Oct 9 – Nov 5 2026"]];
   const cell = (k) => { const r = B[k]; return r ? `<td class="r"><b class="${cls(r.end - START)}">${usd(r.end, 0)}</b> <span class="mut">low ${usd(r.low, 0)} · ${r.n} trades</span></td>` : `<td class="r">—</td>`; };
   $("bt").innerHTML = `<tr><th>$500 started</th><th class="r">Calls &amp; puts</th><th class="r">XSP range, cheap fills</th><th class="r">XSP range, costly fills</th></tr>` +
     per.map(([p, name]) => `<tr><td>${name}</td>${cell(`buy|${p}|0.02`)}${cell(`range|${p}|0.02`)}${cell(`range|${p}|0.05`)}</tr>`).join("");
