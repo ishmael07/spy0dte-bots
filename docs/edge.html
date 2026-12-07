@@ -124,6 +124,12 @@ const chartOpts = () => ({ layout: { background: { color: "transparent" }, textC
 
 function trades() { const live = (E.trades || []).filter((t) => t.acct === acct); const done = ((L[acct] || {}).trades || []).filter((t) => !live.some((x) => x.tag === t.tag)); return done.concat(live); }
 
+const nextOpen = () => { const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })), d = new Date(et);
+  if (d.getHours() * 60 + d.getMinutes() >= 570) d.setDate(d.getDate() + 1);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  const n = Math.round((new Date(d.toDateString()) - new Date(et.toDateString())) / 864e5);
+  return (n === 0 ? "today" : n === 1 ? "tomorrow" : d.toLocaleDateString("en-US", { weekday: "long" })) + " at 9:30 AM ET"; };
+const stamp = (s) => new Date(s * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
 function render() {
   for (const [id, cur, set] of [["acctSeg", acct, (v) => (acct = v)], ["viewSeg", view, (v) => (view = v)]])
     for (const b of $(id).querySelectorAll("button")) { b.setAttribute("aria-pressed", b.dataset.v === cur);
@@ -143,8 +149,8 @@ function render() {
   // state
   const open = D.marketOpen || (E.updated && Date.now() / 1000 - E.updated < 180);
   const plan = (E.plan || {})[acct];
-  $("state").innerHTML = `<span class="dot ${open ? "on" : ""}"></span>` + esc(open ? plan || "Starting up" : "Market closed");
-  $("upd").textContent = E.updated ? `Engine last heard from ${new Date(E.updated * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit", second: "2-digit" })} ET` + (E.imp ? ` · 9:33 options priced a ${(+E.imp).toFixed(2)}% move` : "") : "Engine has not run yet — first session is the next market open.";
+  $("state").innerHTML = `<span class="dot ${open ? "on" : ""}"></span>` + esc(open ? plan || "Starting up" : "Market closed · opens " + nextOpen());
+  $("upd").textContent = E.updated ? `Engine last heard from ${new Date(E.updated * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit", second: "2-digit" })} ET` + (E.imp ? ` · 9:33 options priced a ${(+E.imp).toFixed(2)}% move` : "") : "Engine has not run yet. Options trade 9:30 AM – 4:00 PM ET; the new overnight stock session does not include them.";
   const cur = tr.filter((t) => t.day === day && !t.booked);
   $("tradeNow").innerHTML = cur.map((t) => `<div class="card"><b>${esc(label(t))} ×${t.qty ?? ""}</b> · opened ${esc(t.t_in)}<dl style="margin-top:10px">` +
     (t.play === "ride" ? `<dt>Paid</dt><dd>${t.fill_in != null ? (+t.fill_in).toFixed(2) : "working"} (simulation ${(+t.sim_in).toFixed(2)})</dd><dt>Now</dt><dd>${t.mark != null ? (+t.mark).toFixed(2) : "—"}</dd>`

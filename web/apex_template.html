@@ -156,14 +156,20 @@ function segs() {
   }
 }
 
+const nextOpen = () => { const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })), d = new Date(et);
+  if (d.getHours() * 60 + d.getMinutes() >= 570) d.setDate(d.getDate() + 1);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  const n = Math.round((new Date(d.toDateString()) - new Date(et.toDateString())) / 864e5);
+  return (n === 0 ? "today" : n === 1 ? "tomorrow" : d.toLocaleDateString("en-US", { weekday: "long" })) + " at 9:30 AM ET"; };
+const stamp = (s) => new Date(s * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
 function render() {
   segs();
   const a = A || {};
   const pos = Object.values(a.positions || {}).filter(Boolean);
   const open = D.marketOpen || (a.updated && Date.now() / 1000 - a.updated < 180);
   $("state").innerHTML = `<span class="dot ${open ? "on" : ""}"></span>` + (pos.length ? pos.map((p) => `In a <b class="${p.side === "C" ? "up" : "dn"}">${p.side === "C" ? "CALL" : "PUT"}</b> · ${esc(NAME[p.book] || p.book)}`).join(" · ")
-    : open ? "Watching for a setup" : "Market closed");
-  $("upd").textContent = a.updated ? "updated " + new Date(a.updated * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit", second: "2-digit" }) + " ET" : "";
+    : open ? "Watching for a setup" : "Market closed · opens " + nextOpen());
+  $("upd").textContent = a.updated ? (open ? "updated " + stamp(a.updated) : "last session ended " + stamp(a.updated) + " · options trade 9:30 AM – 4:00 PM ET") : "";
   const led = D.ledger || {};
   for (const c of [500, 100]) {
     const key = `${mode}|${c}`;

@@ -548,7 +548,7 @@ function renderBoard() {
   const ph = state.period, z = state.size;
   const live = $("live");
   live.className = "live" + (D.marketOpen ? " on" : "");
-  live.querySelector("span").textContent = D.marketOpen ? `LIVE · updated ${D.updated} ET` : (D.updated ? `Market closed · last update ${D.updated} ET` : `Live paper starts ${D.liveStart} 9:30 ET`);
+  live.querySelector("span").textContent = D.marketOpen ? `LIVE · updated ${D.updated} ET` : (D.updated ? `Market closed · last update ${D.day ? D.day + " " : ""}${D.updated} ET · opens weekdays 9:30 AM ET` : `Live paper starts ${D.liveStart} 9:30 ET`);
   $("boardTitle").textContent = ph === "live" ? "Leaderboard · live paper" : "Leaderboard · replay";
   $("todayHead").textContent = ph === "live" ? "Today" : "Last day";
   const rows = Object.keys(D.names).map((k) => ({ k, s100: D.runs[`${k}|${ph}|100|${z}${acctSuf()}`].stats, s500: D.runs[`${k}|${ph}|500|${z}${acctSuf()}`].stats }));
