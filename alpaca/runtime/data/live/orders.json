@@ -6905,5 +6905,17 @@
 "status": "missed",
 "note": "entry 242 min old when first seen"
 }
+},
+"sniped1-500-261207-P716-15713": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261207P00716000",
+"day": "2026-12-07",
+"sim_in": 0.59,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
 }
 }
