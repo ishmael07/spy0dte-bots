@@ -421,8 +421,8 @@ class Edge(Apex):
             return
         rec = dict(tag=f"edge-range-{self.ymd}", acct="range", play="range", day=self.today, bar=self.last_i, spy_in=spot,
                    t_in=now_et().strftime("%H:%M:%S"), ai=self.risk("range"))
-        if minute_index(now_et()) - rules.RANGE_BAR > 3:
-            rec.update(status="missed", why="14:00 passed while the engine was offline", booked=True, pnl=0.0, sim_pnl=0.0)
+        if minute_index(now_et()) - rules.RANGE_BAR > rules.RANGE_LATE:
+            rec.update(status="missed", why="the engine was offline from 14:00 to past 14:15", booked=True, pnl=0.0, sim_pnl=0.0)
             self.L["range"]["trades"].append(rec)
             self.event("14:00 range trade missed — engine was offline", kind="miss")
             return

@@ -44,6 +44,7 @@ def ride_ok(imp_pct):
 
 
 RICH_MIN = 1.09        # range trade only when the 14:00 straddle prices at least this multiple of the forecast move
+RANGE_LATE = 15        # minutes after 14:00 the range trade may still open (a cloud job hand-off can land on 14:00)
 RICH_DAYS = 60         # sessions behind the forecast
 
 
