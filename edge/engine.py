@@ -712,6 +712,34 @@ class Edge(Apex):
         except Exception as e:
             self.event(f"thesis error {e!r}"[:200])
 
+    def preflight(self):
+        """10:05 self-check of everything the 13:00 / 14:00 trades depend on, so a broken data path shows hours before it matters
+        (on 2026-12-07 the first flow trade was lost to a 403 that only appeared at 13:01). Reads only; places nothing."""
+        bad = []
+        try:
+            fl = self.flow_imbalance(minute_index(now_et()))
+            flow = f"option flow readable (${fl['calls'] + fl['puts']:.0f}M so far)" if fl else bad.append("option flow") or "option flow NOT readable"
+        except Exception as e:
+            bad.append("option flow"); flow = f"option flow failed {e!r}"[:80]
+        try:
+            ch = self.xsp_chain()
+            k, lvl = self.xsp_level(ch)
+            chain = f"XSP quotes for {len(ch)} strikes, index {lvl:.2f}" if k else bad.append("XSP quotes") or "no XSP quotes"
+        except Exception as e:
+            bad.append("XSP quotes"); chain = f"XSP quotes failed {e!r}"[:80]
+        try:
+            n = len(wire.market(6))
+            news = f"{n} market headlines" if n else bad.append("market headlines") or "no market headlines"
+        except Exception as e:
+            bad.append("market headlines"); news = f"headlines failed {e!r}"[:80]
+        try:
+            code, acct = orders._req(self.H, "GET", "/v2/account")
+            lv = acct.get("options_trading_level") if code == 200 else None
+            brk = f"broker ok, options level {lv}" if lv and int(lv) >= 3 else bad.append("broker") or f"broker problem (status {code}, options level {lv})"
+        except Exception as e:
+            bad.append("broker"); brk = f"broker failed {e!r}"[:80]
+        self.event(f"self-check {'FAILED: ' + ', '.join(bad) if bad else 'passed'} — {flow}; {chain}; {news}; {brk}", **(dict(kind="error") if bad else {}))
+
     async def precheck(self):
         try:
             A = self.lanes["A"]
@@ -769,6 +797,9 @@ class Edge(Apex):
             if not done["brief"] and hm >= 915:
                 done["brief"] = True
                 asyncio.create_task(self.brief())
+            if not self.S.get("preflight") and 1005 <= hm < 1250 and self.lanes:
+                self.S["preflight"] = True
+                asyncio.create_task(asyncio.to_thread(self.preflight))
             if not done["check"] and 1357 <= hm < 1400 and self.lanes and not self.trade("range") and rules.range_ok(self.today, self.imp):
                 done["check"] = True
                 asyncio.create_task(self.precheck())
