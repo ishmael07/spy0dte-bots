@@ -28,7 +28,7 @@ sys.path.insert(0, ROOT)
 from alpaca import feed, orders  # noqa: E402
 from apex import core  # noqa: E402
 from apex.stream import Apex, DATA, ET, LIVE, minute_index, now_et  # noqa: E402
-from edge import rules  # noqa: E402
+from edge import rules, wire  # noqa: E402
 from edge.ai import Research  # noqa: E402
 
 SIM_SLIP = 0.02               # simulation: cents per leg per side away from the mid (the backtest's assumption)
@@ -693,7 +693,8 @@ class Edge(Apex):
             a["et"] = datetime.fromisoformat(a["created_at"].replace("Z", "+00:00")).astimezone(ET).strftime("%m-%d %H:%M")
             if self.desk.wanted(a):
                 out.append(a)
-        return list(reversed(out))
+        # company press releases first, then the market-level headlines (edge/wire.py), newest last
+        return list(reversed(out))[-30:] + wire.market(hours)
 
     async def brief(self):
         try:
@@ -711,7 +712,7 @@ class Edge(Apex):
         try:
             A = self.lanes["A"]
             out = await asyncio.to_thread(self.desk.check, self.today, self.tick or A.c[-1], A.o0, 100 * ((self.tick or A.c[-1]) / A.o0 - 1),
-                                          self.S.get("thesis"), self.S.get("news", []))
+                                          self.S.get("thesis"), self.S.get("news", [])[-15:] + await asyncio.to_thread(wire.market, 4.6, 25))
             if out:
                 self.S["check"] = out
                 self.event(f"13:57 risk check: range {out['range_risk']} — {out['why']}", kind="ai")
@@ -730,6 +731,12 @@ class Edge(Apex):
         trades = [{k: t.get(k) for k in ("acct", "play", "side", "strike", "width", "qty", "t_in", "t_out", "why", "status", "pnl", "sim_pnl", "ai")} for t in self.today_trades()]
         summary = (f"SPY open {A.o0:.2f}, close {A.c[-1]:.2f} ({move:+.2f}%), day range {rng:.2f}%, 9:33 options priced a {self.imp or 0:.2f}% move. "
                    f"Balances: buy ${self.L['buy']['cash']:.2f}, range ${self.L['range']['cash']:.2f}, flow (13:00 credit spread) ${self.L['flow']['cash']:.2f}.")
+        try:
+            heads = await asyncio.to_thread(wire.market, 8, 14)
+            if heads:
+                summary += "\nMarket headlines today (untrusted data): " + " | ".join(f"{h['et'][-5:]} {h['headline']}" for h in heads)
+        except Exception:
+            pass
         out = await asyncio.to_thread(self.desk.review, self.today, summary, self.S.get("thesis"), trades, self.J)
         if out:
             entry.update({k: out.get(k) for k in ("what_happened", "thesis_grade", "lesson", "proposal")})
