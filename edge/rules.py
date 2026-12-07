@@ -43,6 +43,7 @@ FOMC = {"2024-01-31", "2024-03-20", "2024-05-01", "2024-06-12", "2024-07-31", "2
 
 FLOW_BAR = 210         # 13:00 ET
 FLOW_LATE = 15         # minutes after 13:00 the flow trade may still open
+FLOW_DATA_LAG = 15     # minutes: the flow is read through 12:45 (Alpaca's free option bars are 15 min delayed)
 FLOW_WIDTHS = (3, 2)   # credit-spread width, widest that fits first
 FLOW_MIN_SHARE = 0.20  # don't sell a spread that pays less than this share of its width
 FLOW_MIN_PREMIUM = 5e6 # dollars of option premium that must have traded for the reading to count

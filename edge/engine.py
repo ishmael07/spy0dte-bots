@@ -493,7 +493,9 @@ class Edge(Apex):
         base = round(self.tick or A.c[-1])
         syms = [orders.occ(self.today, sd, k) for k in range(base - 10, base + 11) for sd in "CP"]
         start = now_et().replace(hour=9, minute=30, second=0, microsecond=0).astimezone(timezone.utc)
-        end = start + timedelta(minutes=rules.FLOW_BAR) - timedelta(seconds=1)
+        # Alpaca refuses (403) option bars newer than 15 minutes, so read through 12:45 like the lab did (cp/flow_lag.py)
+        end = min(start + timedelta(minutes=rules.FLOW_BAR - rules.FLOW_DATA_LAG) - timedelta(seconds=1),
+                  datetime.now(timezone.utc) - timedelta(minutes=16))
         prem, last, tok = {"C": 0.0, "P": 0.0}, None, None
         for _ in range(20):
             p = dict(symbols=",".join(syms), timeframe="1Min", start=start.strftime("%Y-%m-%dT%H:%M:%SZ"), end=end.strftime("%Y-%m-%dT%H:%M:%SZ"), limit=10000)
