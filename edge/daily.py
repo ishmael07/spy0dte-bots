@@ -78,7 +78,9 @@ def option_lookup(H, d, lo, hi):
     for i in range(0, len(syms), 100):
         tok = None
         while True:
-            p = dict(symbols=",".join(syms[i:i + 100]), timeframe="1Min", start=f"{d}T13:00:00Z", end=f"{d}T21:15:00Z", limit=10000)
+            # Alpaca answers 403 for option bars newer than 15 minutes, so never ask past now - 16 min
+            late = (datetime.now(timezone.utc) - timedelta(minutes=16)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            p = dict(symbols=",".join(syms[i:i + 100]), timeframe="1Min", start=f"{d}T13:00:00Z", end=min(f"{d}T21:15:00Z", late), limit=10000)
             if tok:
                 p["page_token"] = tok
             j = feed._get(H, f"{DATA}/v1beta1/options/bars", p)

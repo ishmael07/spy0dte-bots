@@ -1,4 +1,28 @@
 [
- {"day": "2026-12-07", "who": "norisknopremium", "where": "Instagram", "url": "https://www.instagram.com/reel/DgoFajNPMoM/", "type": "level", "level": 728,
-  "said": "728 is the one level. Bounce and hold 728: calls. Break below 728 and fail to reclaim: puts."}
+ {
+  "day": "2026-12-07",
+  "who": "norisknopremium",
+  "where": "Instagram",
+  "url": "https://www.instagram.com/reel/DgoFajNPMoM/",
+  "type": "level",
+  "level": 728,
+  "said": "728 is the one level. Bounce and hold 728: calls. Break below 728 and fail to reclaim: puts.",
+  "grade": {
+   "side": "puts",
+   "t_in": "9:35",
+   "spy_in": 724.41,
+   "strike": 724,
+   "spy_out": 720.505,
+   "dir_right": true,
+   "in": 2.19,
+   "out": 3.43,
+   "pnl": 114.0,
+   "t_out": "10:50",
+   "why": "+50% target",
+   "opp_in": 3.06,
+   "opp_out": 1.47,
+   "opp_pnl": -169.0,
+   "result": "won"
+  }
+ }
 ]

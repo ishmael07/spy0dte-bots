@@ -19,6 +19,7 @@ sys.path.insert(0, ROOT)
 from alpaca import feed
 ET = ZoneInfo("America/New_York")
 PATH = os.path.join(ROOT, "data", "creator_calls.json")
+LATE = lambda: (datetime.now(timezone.utc) - timedelta(minutes=16)).strftime("%Y-%m-%dT%H:%M:%SZ")   # Alpaca refuses newer bars (403)
 
 
 def minute(t):
@@ -28,7 +29,7 @@ def minute(t):
 
 def spy_day(H, d):
     m = {}
-    for b in feed.bars(H, "SPY", "1Min", f"{d}T13:00:00Z", f"{d}T21:30:00Z", feed="sip"):
+    for b in feed.bars(H, "SPY", "1Min", f"{d}T13:00:00Z", min(f"{d}T21:30:00Z", LATE()), feed="sip"):
         if 0 <= minute(b["t"]) < 390:
             m[minute(b["t"])] = b
     return m
@@ -56,7 +57,7 @@ def trigger(c, call):
 def option_path(H, d, side, k, i):
     sym = f"SPY{d[2:4]}{d[5:7]}{d[8:10]}{side}{k * 1000:08d}"
     r = requests.get("https://data.alpaca.markets/v1beta1/options/bars", headers=H, timeout=30,
-                     params=dict(symbols=sym, timeframe="1Min", start=f"{d}T13:30:00Z", end=f"{d}T21:00:00Z", limit=10000))
+                     params=dict(symbols=sym, timeframe="1Min", start=f"{d}T13:30:00Z", end=min(f"{d}T21:00:00Z", LATE()), limit=10000))
     bl = sorted(((minute(b["t"]), b["c"]) for b in (r.json().get("bars") or {}).get(sym, [])) if r.ok else [])
     return [(m, p) for m, p in bl if i <= m <= 380]
 
