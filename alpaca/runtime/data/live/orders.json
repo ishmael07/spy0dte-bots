@@ -6917,5 +6917,41 @@
 "status": "missed",
 "note": "entry 7 min old when first seen"
 }
+},
+"sniped1-500-261207-P717-15723": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261207P00717000",
+"day": "2026-12-07",
+"sim_in": 0.46,
+"qty": 1,
+"buy": {
+"id": "17bb70f2-186e-4033-b234-07302fd7ea00",
+"status": "filled",
+"fill": 0.43,
+"filled_qty": 1
+},
+"sell": {
+"id": "16702e97-682d-42c1-bb3c-a0188d653ecc",
+"status": "filled",
+"fill": 0.37,
+"filled_qty": 1
+},
+"sim_out": 0.38,
+"pnl": -6.0
+},
+"sniped1-500-261207-P716-15735": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261207P00716000",
+"day": "2026-12-07",
+"sim_in": 0.4,
+"qty": 1,
+"buy": {
+"id": "abe4ddba-44fc-4fe1-a378-dc719c5efbec",
+"status": "filled",
+"fill": 0.27,
+"filled_qty": 1
+}
 }
 }
