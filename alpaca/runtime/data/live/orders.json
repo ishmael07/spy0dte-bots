@@ -7093,5 +7093,29 @@
 "status": "missed",
 "note": "entry 8 min old when first seen"
 }
+},
+"sniped1-500-261207-P716-15723": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261207P00716000",
+"day": "2026-12-07",
+"sim_in": 0.47,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 349 min old when first seen"
+}
+},
+"sniped1-500-261207-P715-15735": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261207P00715000",
+"day": "2026-12-07",
+"sim_in": 0.33,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 337 min old when first seen"
+}
 }
 }
