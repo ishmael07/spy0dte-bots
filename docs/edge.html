@@ -88,21 +88,21 @@ p { margin:0 0 12px; max-width:70ch; }
     <h2>The same rules on real prices, Feb 2024 – Nov 2026</h2>
     <p>Each row starts a fresh $500 account at the start of that period and runs these exact rules on real option prices. The range play is priced on SPY options as a stand-in for XSP, at two guesses for what XSP's wider spread costs.</p>
     <div class="tscroll"><table id="bt"></table></div>
-    <p class="mut" style="margin-top:16px">Where it starts decides a lot: the same rules turned $500 into thousands in one period and nearly emptied it in another. That is why this runs on paper first.</p>
+    <p class="mut" style="margin-top:16px">The rich-options filter was set on the first period only, so the second period is a clean test of it. The third is 11 trades. Where it starts still decides a lot: the same rules turned $500 into thousands in one period and nearly emptied it in another. That is why this runs on paper first.</p>
   </section>
 
   <section>
     <h2>How it trades</h2>
     <div class="two">
       <div class="card"><b>Calls &amp; puts</b><p style="margin-top:8px">Buys one at-the-money SPY call or put when SPY breaks out of its normal range for the time of day, and only on mornings when options are cheap (the 9:33 straddle prices a move under 0.45%). Sells when SPY closes back inside the range, or at 3:40. The most it can lose is what it paid.</p></div>
-      <div class="card" style="margin-top:0"><b>XSP range</b><p style="margin-top:8px">At 2:00 it sells an XSP iron fly: a bet that the S&amp;P 500 finishes near where it is. It collects cash up front, keeps it if the index sits still, and holds to the cash settlement at the bell. The most it can lose is fixed and set aside when the trade opens. Skips Fed days and wild mornings.</p></div>
+      <div class="card" style="margin-top:0"><b>XSP range</b><p style="margin-top:8px">At 2:00 it sells an XSP iron fly: a bet that the S&amp;P 500 finishes near where it is. It collects cash up front, keeps it if the index sits still, and holds to the cash settlement at the bell. The most it can lose is fixed and set aside when the trade opens. It only trades when the options are priced rich: at least 1.09× the move our forecast expects for the last two hours. Skips Fed days and wild mornings.</p></div>
     </div>
     <p style="margin-top:20px">Size follows the balance: one contract for every $600 in the account. The AI reads the news before the open and again before 2:00; it can halve a trade or cancel it, never add to one.</p>
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 <script>
-const D = {"liveUrl":"https://api.github.com/repos/ishmael07/spy0dte-bots/contents/live.json?ref=live","ledger":{},"edge":{},"journal":[],"backtest":{"buy|design|0.02":{"end":3545.0,"n":63,"low":500.0},"buy|test|0.02":{"end":157.0,"n":39,"low":157.1},"buy|live|0.02":{"end":1393.0,"n":7,"low":468.1},"buy|all|0.02":{"end":7458.0,"n":182,"low":500.0},"range|design|0.02":{"end":51882.0,"n":287,"low":313.5},"range|test|0.02":{"end":39.0,"n":25,"low":39.0},"range|live|0.02":{"end":751.0,"n":19,"low":443.0},"range|all|0.02":{"end":123462.0,"n":597,"low":313.5},"range|design|0.05":{"end":689.0,"n":276,"low":218.5},"range|test|0.05":{"end":64.0,"n":19,"low":64.0},"range|live|0.05":{"end":517.0,"n":19,"low":389.0},"range|all|0.05":{"end":76.0,"n":299,"low":75.8}},"start":500.0,"startDay":"2026-12-07","day":"2026-12-06","spy":[],"marketOpen":false};
+const D = {"liveUrl":"https://api.github.com/repos/ishmael07/spy0dte-bots/contents/live.json?ref=live","ledger":{},"edge":{},"journal":[],"backtest":{"buy|design|0.02":{"end":3545.0,"n":63,"low":500.0},"buy|test|0.02":{"end":157.0,"n":39,"low":157.1},"buy|live|0.02":{"end":1393.0,"n":7,"low":468.1},"buy|all|0.02":{"end":7458.0,"n":182,"low":500.0},"range|design|0.02":{"end":4612.0,"n":76,"low":450.0},"range|test|0.02":{"end":7267.0,"n":94,"low":500.0},"range|live|0.02":{"end":339.0,"n":11,"low":339.0},"range|all|0.02":{"end":34531.0,"n":181,"low":450.0},"range|design|0.05":{"end":1108.0,"n":75,"low":348.0},"range|test|0.05":{"end":2082.0,"n":94,"low":494.0},"range|live|0.05":{"end":184.0,"n":11,"low":184.0},"range|all|0.05":{"end":1730.0,"n":180,"low":348.0}},"start":500.0,"startDay":"2026-12-07","day":"2026-12-06","spy":[],"marketOpen":false};
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 const usd = (x, d = 2) => (x < 0 ? "−$" : "$") + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });

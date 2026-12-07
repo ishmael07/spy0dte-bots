@@ -56,6 +56,26 @@ td { padding:12px 12px 12px 0; border-bottom:1px solid var(--line); white-space:
     <div class="tscroll"><table id="st"></table></div>
     <p class="mut" style="margin-top:16px">The 2-wide butterfly at 14:00 is the same bet as Edge's XSP range trade. It is positive at 2¢ in all three periods and negative at 5¢, and it is the best of 15 tests, so some of it is luck. What XSP fills really cost decides it.</p>
   </section>
+
+  <section>
+    <p class="mut">Experiment 3 · filters · backtest</p>
+    <div class="verdict">Trading the range only when options are priced rich held up on data it had never seen.</div>
+    <p>Each filter is known before the trade and uses only earlier days. "Rich" comes from the papers: the 14:00 straddle costs more than a forecast of the remaining move. Its cut-off was set on the first period; the second period is the clean test. Edge's XSP range account now uses it.</p>
+    <p>Closing early at 15:30 on big-move days, another idea from the papers, made things worse.</p>
+    <h2 style="margin-top:28px">2-wide butterfly at 14:00</h2>
+    <div class="tscroll"><table id="f1"></table></div>
+    <h2 style="margin-top:36px">Breakout bought as a call or put</h2>
+    <div class="tscroll"><table id="f2"></table></div>
+    <p class="mut" style="margin-top:16px">Average per trade with its 95% range. Period columns are at 2¢: period 1 is Feb 2024 – Jun 2025, period 2 is Jul 2025 – Oct 8 2026, latest is Oct 9 – Nov 5 2026, a few weeks, so noise.</p>
+  </section>
+
+  <section>
+    <p class="mut">Experiment 4 · directional signals · backtest</p>
+    <div class="verdict">Fading loses. Following the trend only leans positive on cheap-option mornings.</div>
+    <p>Five signals, each bought as one at-the-money 0DTE call or put, rules fixed before the run: last-half-hour momentum (Gao and co-authors), the same on big-move days only, a 15-minute opening-range breakout, a VWAP + EMA trend entry, and a fade back to VWAP.</p>
+    <div class="tscroll"><table id="f3"></table></div>
+    <p class="mut" style="margin-top:16px">No single row is proof: nearly every range includes zero. Three different trend signals all lean the same way on cheap mornings, which is the filter Edge's calls &amp; puts account already uses.</p>
+  </section>
   <section>
     <h2>The rule</h2>
     <p>Every half hour from 10:00 to 15:30: if SPY is above its normal range for that time of day (the 14-day average move from the open), go long; below it, go short. Exit at the next half-hour check where price is back inside the range or on the wrong side of VWAP. Flat at the close.</p>
@@ -105,5 +125,17 @@ function render2() {
     names.map((n) => { const a = X[`${n}|${tsel}|all`]; if (!a) return ""; const m = a["0.02"];
       return `<tr><td>${n[0].toUpperCase() + n.slice(1)}</td><td class="r">${m.n}</td><td class="r">$${Math.round(m.risk)}</td><td class="r">${Math.round(100 * m.win)}%</td>${cell(a["0.01"])}${cell(a["0.02"])}${cell(a["0.05"])}<td class="r">${pp(n, "design")} · ${pp(n, "test")} · ${pp(n, "live")}</td></tr>`; }).join("");
 }
-render(); render2();
+function render3() {
+  const X = D.filters, G = D.signals, P = [["design", "Period 1"], ["test", "Period 2"], ["live", "Latest"]];
+  const c = (r) => !r || r.n < 5 ? `<td class="r mut">${r ? r.n + " trades" : "—"}</td>` : `<td class="r"><b class="${r.lo > 0 ? "up" : r.hi < 0 ? "dn" : ""}">${sgn(r.mean, 1)}</b><br><span class="mut">${sgn(r.lo, 1)} to ${sgn(r.hi, 1)}</span></td>`;
+  const m = (r) => !r || r.n < 5 ? "—" : `<span class="${cls(r.mean)}">${sgn(r.mean, 1)}</span>`;
+  const head = `<tr><th></th><th class="r">Trades</th><th class="r">Per trade, 2¢</th><th class="r">Per trade, 5¢</th>${P.map((p) => `<th class="r">${p[1]}</th>`).join("")}</tr>`;
+  const tab = (id, base, rows) => $(id).innerHTML = head + rows.map(([g, n]) => { const a = X[`${base}|${g}|0.02|all`]; return `<tr><td>${n}</td><td class="r">${a.n}</td>${c(a)}${c(X[`${base}|${g}|0.05|all`])}${P.map((p) => `<td class="r">${m(X[`${base}|${g}|0.02|${p[0]}`])}</td>`).join("")}</tr>`; }).join("");
+  tab("f1", "fly", [["all", "Every day"], ["rich", "Only when options are rich"], ["not_rich", "Only when they are not"], ["vrp1", "Only after a day options overpaid"], ["vrp5", "Only after 5 days of overpaying"], ["calm_am", "Only after a calm morning"], ["near", "Only when SPY is near its open"], ["exit1530", "Every day, close at 15:30 on big moves"]]);
+  tab("f2", "brk", [["all", "Every breakout"], ["cheap", "Cheap-option mornings"], ["not_cheap", "Expensive mornings"], ["first", "First breakout of the day"], ["cheap+first", "Cheap morning, first breakout"], ["early", "Before 11:00"], ["nr7", "After a narrow-range day"]]);
+  const N = { gao: "Last half hour", gao_big: "Last half hour, big-move days", orb15: "Opening-range breakout", vwap_ema: "VWAP + EMA trend", vwap_fade: "Fade to VWAP" };
+  $("f3").innerHTML = head.replace("<th></th>", "<th>Signal</th><th>Days</th>") + Object.keys(N).flatMap((k) => ["all days", "cheap mornings"].map((sub) => { const a = G[`${k}|${sub}|all`];
+    return `<tr><td>${N[k]}</td><td>${sub === "all days" ? "All" : "Cheap mornings"}</td><td class="r">${a["0.02"].n}</td>${c(a["0.02"])}${c(a["0.05"])}${P.map((p) => `<td class="r">${m(G[`${k}|${sub}|${p[0]}`]["0.02"])}</td>`).join("")}</tr>`; })).join("");
+}
+render(); render2(); render3();
 </script>

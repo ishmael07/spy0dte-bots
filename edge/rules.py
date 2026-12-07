@@ -43,6 +43,35 @@ def ride_ok(imp_pct):
     return imp_pct is not None and imp_pct == imp_pct and imp_pct < RIDE_DIAL_MAX
 
 
+RICH_MIN = 1.09        # range trade only when the 14:00 straddle prices at least this multiple of the forecast move
+RICH_DAYS = 60         # sessions behind the forecast
+
+
+def move_forecast(history, closes_today):
+    """Expected |move from 14:00 to the close| as a fraction of price.
+    history: per earlier session, the list of 1-minute closes on the 390-minute grid (None = no print);
+    closes_today: today's closes for minutes 0..RANGE_BAR. Forecast = mean(past move / past morning vol) x today's morning vol."""
+    import math
+
+    def vol(c):
+        c = [x for x in c[:RANGE_BAR + 1] if x]
+        return math.sqrt(sum(math.log(b / a) ** 2 for a, b in zip(c, c[1:]))) if len(c) > 100 else None
+
+    ratios = []
+    for c in history[-RICH_DAYS:]:
+        tail = [x for x in c[385:] if x]
+        at = next((x for x in reversed(c[:RANGE_BAR + 1]) if x), None)
+        v = vol(c)
+        if tail and at and v:
+            ratios.append(abs(tail[-1] / at - 1) / v)
+    v = vol(closes_today)
+    return sum(ratios) / len(ratios) * v if len(ratios) >= 20 and v else None
+
+
+def rich_ok(rich):
+    return rich is not None and rich == rich and rich >= RICH_MIN
+
+
 def range_ok(day, imp_pct):
     return day not in FOMC and imp_pct is not None and imp_pct == imp_pct and imp_pct < RANGE_DIAL_MAX
 

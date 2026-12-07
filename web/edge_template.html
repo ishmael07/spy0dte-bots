@@ -87,14 +87,14 @@ p { margin:0 0 12px; max-width:70ch; }
     <h2>The same rules on real prices, Feb 2024 – Nov 2026</h2>
     <p>Each row starts a fresh $500 account at the start of that period and runs these exact rules on real option prices. The range play is priced on SPY options as a stand-in for XSP, at two guesses for what XSP's wider spread costs.</p>
     <div class="tscroll"><table id="bt"></table></div>
-    <p class="mut" style="margin-top:16px">Where it starts decides a lot: the same rules turned $500 into thousands in one period and nearly emptied it in another. That is why this runs on paper first.</p>
+    <p class="mut" style="margin-top:16px">The rich-options filter was set on the first period only, so the second period is a clean test of it. The third is 11 trades. Where it starts still decides a lot: the same rules turned $500 into thousands in one period and nearly emptied it in another. That is why this runs on paper first.</p>
   </section>
 
   <section>
     <h2>How it trades</h2>
     <div class="two">
       <div class="card"><b>Calls &amp; puts</b><p style="margin-top:8px">Buys one at-the-money SPY call or put when SPY breaks out of its normal range for the time of day, and only on mornings when options are cheap (the 9:33 straddle prices a move under 0.45%). Sells when SPY closes back inside the range, or at 3:40. The most it can lose is what it paid.</p></div>
-      <div class="card" style="margin-top:0"><b>XSP range</b><p style="margin-top:8px">At 2:00 it sells an XSP iron fly: a bet that the S&amp;P 500 finishes near where it is. It collects cash up front, keeps it if the index sits still, and holds to the cash settlement at the bell. The most it can lose is fixed and set aside when the trade opens. Skips Fed days and wild mornings.</p></div>
+      <div class="card" style="margin-top:0"><b>XSP range</b><p style="margin-top:8px">At 2:00 it sells an XSP iron fly: a bet that the S&amp;P 500 finishes near where it is. It collects cash up front, keeps it if the index sits still, and holds to the cash settlement at the bell. The most it can lose is fixed and set aside when the trade opens. It only trades when the options are priced rich: at least 1.09× the move our forecast expects for the last two hours. Skips Fed days and wild mornings.</p></div>
     </div>
     <p style="margin-top:20px">Size follows the balance: one contract for every $600 in the account. The AI reads the news before the open and again before 2:00; it can halve a trade or cancel it, never add to one.</p>
   </section>

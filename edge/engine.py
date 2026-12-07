@@ -355,6 +355,31 @@ class Edge(Apex):
         k = int(k)
         return k, k + (v["C"][0] + v["C"][1]) / 2 - (v["P"][0] + v["P"][1]) / 2
 
+    def closes_history(self):
+        """1-minute closes (IEX, same feed as today's bars) for the last ~RICH_DAYS sessions"""
+        start = (now_et() - timedelta(days=100)).strftime("%Y-%m-%dT00:00:00Z")
+        end = now_et().replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        sess = {}
+        for b in feed.bars(self.H, "SPY", "1Min", start, end, feed="iex"):
+            t = datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(ET)
+            i = minute_index(t)
+            if 0 <= i < 390:
+                sess.setdefault(t.strftime("%Y-%m-%d"), [None] * 390)[i] = b["c"]
+        return [sess[d] for d in sorted(sess) if d < self.today]
+
+    def richness(self, ch, k, level):
+        """14:00 straddle time value (as a fraction of the index) divided by the forecast remaining move"""
+        try:
+            v = ch[k]
+            tv = (v["C"][0] + v["C"][1]) / 2 + (v["P"][0] + v["P"][1]) / 2 - abs(level - k)
+            today = self.today_bars()
+            closes = [today[i]["c"] if i in today else None for i in range(rules.RANGE_BAR + 1)]
+            fc = rules.move_forecast(self.closes_history(), closes)
+            return round(tv / level / fc, 3) if fc and tv > 0 else None
+        except Exception as e:
+            self.event(f"move forecast failed: {e!r}"[:160], kind="error")
+            return None
+
     def range_enter(self, spot, replay):
         if self.trade("range") or getattr(self, "half_day", False):
             return
@@ -376,6 +401,12 @@ class Edge(Apex):
         if k is None:
             self.event("14:00 range trade skipped: no XSP quotes", kind="skip")
             return
+        rich = self.richness(ch, k, level)
+        self.S["rich"] = rich
+        if not rules.rich_ok(rich):
+            self.event("14:00 range trade skipped: " + (f"options price only {rich:.2f}× the forecast move (need {rules.RICH_MIN:.2f}×)" if rich else "could not compute the move forecast"), kind="skip")
+            return
+        rec["rich"] = rich
         fq = {w: self.fly_quote(ch, k, w) for w in rules.WIDTHS}
         worst = {w: v[0] - FLY_STEPS[-1] for w, v in fq.items() if v}         # size on the worst credit we would accept
         pick = rules.range_pick(self.L["range"]["cash"], worst, rec["ai"])
