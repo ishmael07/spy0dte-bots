@@ -6961,5 +6961,17 @@
 },
 "sim_out": 0.19,
 "pnl": -7.0
+},
+"daily-500-261207-P722-4257": {
+"bot": "daily",
+"cap": 500,
+"symbol": "SPY261207P00722000",
+"day": "2026-12-07",
+"sim_in": 1.92,
+"qty": 2,
+"buy": {
+"status": "missed",
+"note": "entry 10 min old when first seen"
+}
 }
 }
