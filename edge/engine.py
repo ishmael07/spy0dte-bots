@@ -1,7 +1,8 @@
-"""Edge live engine: two $500 paper accounts, one play each (edge/rules.py), decisions the instant a bar closes.
+"""Edge live engine: three $500 paper accounts, one play each (edge/rules.py), decisions the instant a bar closes.
 
   buy    SPY 0DTE call/put on the day's first range breakout, cheap-straddle days only          (single-leg orders)
   range  XSP 0DTE iron fly sold at 14:00 and held to the cash settlement at the bell           (one 4-leg order)
+  flow   XSP 0DTE call or put credit spread sold at 13:00 on the side with the heavier premium flow, held to the bell (one 2-leg order)
 
 It reuses Apex's plumbing (apex/stream.py: websocket streams, bar replay after a restart, quote cache) and Apex's
 parity-tested ride rule (apex/core.py). Everything it does is written twice in each trade record:
@@ -33,7 +34,7 @@ from edge.ai import Research  # noqa: E402
 SIM_SLIP = 0.02               # simulation: cents per leg per side away from the mid (the backtest's assumption)
 FLY_STEPS = (0.03, 0.06, 0.10)  # real order: give up this much of the mid credit, one step every FLY_WAIT seconds
 FLY_WAIT = 25
-ACCTS = ("buy", "range")
+ACCTS = ("buy", "range", "flow")
 
 
 def xsp(day, side, strike):
@@ -66,6 +67,14 @@ def official_closes():
 def fly_value(k, w, s):
     """what the short iron fly owes at settlement, per share"""
     return min(abs(s - k), w)
+
+
+def owed(rec, s):
+    """what a held-to-settlement trade owes at index level s, per share"""
+    if rec["play"] == "flow":
+        k, w = rec["strike"], rec["width"]
+        return min(max(s - k, 0), w) if rec["side"] == "C" else min(max(k - s, 0), w)
+    return fly_value(rec["strike"], rec["width"], s)
 
 
 class Edge(Apex):
@@ -123,7 +132,7 @@ class Edge(Apex):
 
     def risk(self, acct):
         """the AI's current risk call for an account: normal / reduce / skip"""
-        r = (self.S.get("thesis") or {}).get(f"{acct}_risk", "normal")
+        r = (self.S.get("thesis") or {}).get(f"{'range' if acct == 'flow' else acct}_risk", "normal")
         if acct == "range":
             c = (self.S.get("check") or {}).get("range_risk", "normal")
             r = min((r, c), key=lambda x: rules.AI_MULT.get(x, 1.0))
@@ -134,7 +143,7 @@ class Edge(Apex):
         out = {}
         buy, rng = self.trade("buy"), self.trade("range")
         if self.imp is None:
-            out["buy"] = out["range"] = "Waiting for the 9:33 option prices"
+            out["buy"] = out["range"] = out["flow"] = "Waiting for the 9:33 option prices"
             return out
         if buy:
             out["buy"] = "Trade taken"
@@ -158,24 +167,34 @@ class Edge(Apex):
             out["range"] = "No trade today"
         else:
             out["range"] = "Armed — sells the range at 14:00"
+        if self.trade("flow"):
+            out["flow"] = "Trade taken"
+        elif self.today in rules.FOMC:
+            out["flow"] = "Sitting out — Fed decision day"
+        elif self.risk("flow") == "skip":
+            out["flow"] = "Sitting out — AI risk call"
+        elif self.last_i >= rules.FLOW_BAR:
+            out["flow"] = "No trade today"
+        else:
+            out["flow"] = "Armed — at 13:00 sells the side the crowd is buying"
         return out
 
     def reconcile_old(self):
         """earlier days: book anything left open, and true-up range trades to the official S&P 500 close (XSP settles at SPX / 10)"""
-        todo = [t for a in ACCTS for t in self.L[a]["trades"] if t["day"] < self.today and (not t.get("booked") or (t["play"] == "range" and t.get("xsp_out") and not t.get("official")))]
+        todo = [t for a in ACCTS for t in self.L[a]["trades"] if t["day"] < self.today and (not t.get("booked") or (t["play"] in ("range", "flow") and t.get("xsp_out") and not t.get("official")))]
         if not todo:
             return
         closes = official_closes()
         for t in todo:
             led = self.L[t["acct"]]
-            if t["play"] == "range" and t["day"] in closes:
-                owed = fly_value(t["strike"], t["width"], closes[t["day"]])
-                pnl = round((t["credit"] - owed) * 100 * t["filled_qty"], 2) if t.get("filled_qty") else 0.0
-                sim = round((t["sim_in"] - owed) * 100 * t["qty"], 2)
+            if t["play"] in ("range", "flow") and t["day"] in closes and t.get("strike") is not None:
+                due = owed(t, closes[t["day"]])
+                pnl = round((t["credit"] - due) * 100 * t["filled_qty"], 2) if t.get("filled_qty") else 0.0
+                sim = round((t["sim_in"] - due) * 100 * t["qty"], 2)
                 led["cash"] += pnl - (t.get("pnl") or 0.0 if t.get("booked") else 0.0)
                 led["sim_cash"] += sim - (t.get("sim_pnl") or 0.0 if t.get("booked") else 0.0)
                 t.update(pnl=pnl, sim_pnl=sim, xsp_out=round(closes[t["day"]], 2), official=True, booked=True, t_out="16:00:00", why=t.get("why") or "settled at the bell")
-                self.event(f"{t['day']} range trade trued up to the official close {closes[t['day']]:.2f}: {pnl:+.2f}", kind="pnl")
+                self.event(f"{t['day']} {t['play']} trade trued up to the official close {closes[t['day']]:.2f}: {pnl:+.2f}", kind="pnl")
             elif t["play"] == "ride" and not t.get("booked"):
                 q = t.get("filled_qty") or 0
                 pnl = round(((t.get("fill_out") or 0.0) - (t.get("fill_in") or 0.0)) * 100 * q, 2)
@@ -222,6 +241,12 @@ class Edge(Apex):
         if i >= rules.RANGE_BAR and not self.S.get("range_seen"):      # >= : a minute with no SPY print on IEX must not skip the day
             self.S["range_seen"] = True
             self.range_enter(b["c"], replay)
+        if i >= rules.FLOW_BAR and not self.S.get("flow_seen"):
+            self.S["flow_seen"] = True
+            try:
+                self.flow_enter(b["c"], replay)
+            except Exception as e:                    # the newest account must never take the other two down
+                self.event(f"flow trade error {e!r}"[:200], kind="error")
         self.dirty = True
 
     def on_exit(self, lane, S, t, spot, replay):      # Apex.fast_check (tick-level band exit) calls this
@@ -460,9 +485,97 @@ class Edge(Apex):
             self.fly_send(rec)
         self.sub_options()
 
+    # ------------------------------------------------------------------ FLOW account
+    def flow_imbalance(self):
+        """(call premium - put premium) / total traded in SPY 0DTE options since the open, strikes within 10 of the money.
+        Alpaca's free option bars run ~15 minutes late; the lab result holds on that view (cp/flow_lag.py)."""
+        A = self.lanes["A"]
+        base = round(self.tick or A.c[-1])
+        syms = [orders.occ(self.today, sd, k) for k in range(base - 10, base + 11) for sd in "CP"]
+        start = now_et().replace(hour=9, minute=30, second=0, microsecond=0).astimezone(timezone.utc)
+        end = start + timedelta(minutes=rules.FLOW_BAR) - timedelta(seconds=1)
+        prem, last, tok = {"C": 0.0, "P": 0.0}, None, None
+        for _ in range(20):
+            p = dict(symbols=",".join(syms), timeframe="1Min", start=start.strftime("%Y-%m-%dT%H:%M:%SZ"), end=end.strftime("%Y-%m-%dT%H:%M:%SZ"), limit=10000)
+            if tok:
+                p["page_token"] = tok
+            r = requests.get(f"{DATA}/v1beta1/options/bars", headers=self.H, params=p, timeout=20)
+            if not r.ok:
+                self.event(f"flow: option bars request failed ({r.status_code})", kind="error")
+                return None
+            j = r.json()
+            for sym, bl in (j.get("bars") or {}).items():
+                for b in bl:
+                    prem[sym[-9]] += b["v"] * b["c"] * 100
+                    last = max(last or b["t"], b["t"])
+            tok = j.get("next_page_token")
+            if not tok:
+                break
+        tot = prem["C"] + prem["P"]
+        if tot < rules.FLOW_MIN_PREMIUM:
+            self.event(f"flow: only ${tot / 1e6:.1f}M of option premium seen — reading not trusted", kind="skip")
+            return None
+        return dict(imb=round((prem["C"] - prem["P"]) / tot, 4), calls=round(prem["C"] / 1e6, 1), puts=round(prem["P"] / 1e6, 1), through=last)
+
+    def flow_enter(self, spot, replay):
+        if self.trade("flow") or getattr(self, "half_day", False):
+            return
+        if self.today in rules.FOMC:
+            self.event("13:00 flow trade skipped: Fed decision day", kind="skip", replay=replay)
+            return
+        rec = dict(tag=f"edge-flow-{self.ymd}", acct="flow", play="flow", day=self.today, bar=self.last_i, spy_in=spot,
+                   t_in=now_et().strftime("%H:%M:%S"), ai=self.risk("flow"), n_sell=1)
+        if minute_index(now_et()) - rules.FLOW_BAR > rules.FLOW_LATE:
+            rec.update(status="missed", why="the engine was offline from 13:00 to past 13:15", booked=True, pnl=0.0, sim_pnl=0.0)
+            self.L["flow"]["trades"].append(rec)
+            self.event("13:00 flow trade missed — engine was offline", kind="miss")
+            return
+        if rec["ai"] == "skip":
+            self.event(f"13:00 flow trade skipped: AI risk call — {(self.S.get('thesis') or {}).get('why', '')}", kind="skip")
+            return
+        fl = self.flow_imbalance()
+        if fl is None:
+            return
+        side = rules.flow_side(fl["imb"])
+        ch = self.xsp_chain()
+        k, level = self.xsp_level(ch)
+        if k is None:
+            self.event("13:00 flow trade skipped: no XSP quotes", kind="skip")
+            return
+        k = int(round(level))                        # at the money
+        mid = lambda q: (q[0] + q[1]) / 2
+        fq = {}
+        for w in rules.FLOW_WIDTHS:
+            kl = k + w if side == "C" else k - w
+            try:
+                a, b = ch[k][side], ch[kl][side]
+                fq[w] = (mid(a) - mid(b), a[0] - b[1])
+            except KeyError:
+                pass
+        worst = {w: v[0] - FLY_STEPS[-1] for w, v in fq.items()}
+        pick = rules.flow_pick(self.L["flow"]["cash"], worst, rec["ai"])
+        name = "calls" if side == "C" else "puts"
+        if not pick:
+            self.event(f"13:00 flow trade skipped: no {name[:-1]} spread fits the balance (XSP {level:.2f}, credits {({w: round(v, 2) for w, v in worst.items()})})", kind="skip")
+            return
+        w, _, qty = pick
+        m, nat = fq[w]
+        kl = k + w if side == "C" else k - w
+        rec.update(side=side, strike=k, width=w, qty=qty, xsp_in=round(level, 2), legs=[xsp(self.today, side, k), xsp(self.today, side, kl)],
+                   mid_credit=round(m, 3), nat_credit=round(nat, 3), sim_in=round(m - 2 * SIM_SLIP, 3),
+                   risk=round((w - (m - FLY_STEPS[-1])) * 100 * qty, 2), step=0, flow=fl, feat=dict(self.features("flow"), imb=fl["imb"]))
+        self.L["flow"]["trades"].append(rec)
+        self.event(f"SELL {name[:-1].upper()} SPREAD {qty}× XSP {k}/{kl} — ${fl['calls']:.0f}M of calls vs ${fl['puts']:.0f}M of puts traded, so {name} are the crowded side; "
+                   f"mid credit {m:.2f}, most it can lose ${rec['risk']:.0f}; held to the bell", kind="order")
+        if self.dry:
+            rec.update(credit=round(m - FLY_STEPS[0], 3), filled_qty=qty, status="dry", open_done=True)
+        else:
+            self.fly_send(rec)
+
     def fly_send(self, rec):
         px = round(rec["mid_credit"] - FLY_STEPS[rec["step"]], 2)
-        legs = [dict(symbol=s, ratio_qty="1", side="sell" if n < 2 else "buy", position_intent="sell_to_open" if n < 2 else "buy_to_open")
+        ns = rec.get("n_sell", 2)
+        legs = [dict(symbol=s, ratio_qty="1", side="sell" if n < ns else "buy", position_intent="sell_to_open" if n < ns else "buy_to_open")
                 for n, s in enumerate(rec["legs"])]
         code, j = orders._req(self.H, "POST", "/v2/orders", json=dict(order_class="mleg", qty=str(rec["qty"]), type="limit", limit_price=f"{-px:.2f}",
                               time_in_force="day", legs=legs, client_order_id=f"{rec['tag']}-o{rec['step']}"))
@@ -471,7 +584,7 @@ class Edge(Apex):
         rec.update(open_id=j.get("id"), status=j.get("status") or f"rejected {code}", open_ts=time.time(), limit=px)
         if not j.get("id"):
             rec.update(open_done=True, note=json.dumps(j)[:200])
-        self.event(f"range order: credit limit {px:.2f} → {rec['status']}", kind="order")
+        self.event(f"{rec['play']} order: credit limit {px:.2f} → {rec['status']}", kind="order")
 
     def fly_fill(self, rec):
         """read the 4-leg order: filled quantity and the net credit actually received"""
@@ -497,7 +610,7 @@ class Edge(Apex):
                 orders._req(self.H, "DELETE", f"/v2/orders/{rec['open_id']}")
                 time.sleep(0.4)
                 self.fly_fill(rec)
-                if not rec.get("filled_qty") and rec["step"] + 1 < len(FLY_STEPS) and minute_index(now_et()) < rules.RANGE_BAR + 6:
+                if not rec.get("filled_qty") and rec["step"] + 1 < len(FLY_STEPS) and minute_index(now_et()) < max(rec.get("bar", 0), rules.FLOW_BAR if rec["play"] == "flow" else rules.RANGE_BAR) + 6:
                     rec["step"] += 1
                     rec["open_done"] = False
                     self.fly_send(rec)
@@ -516,25 +629,24 @@ class Edge(Apex):
             return                                   # give the official close a few minutes to post
         s = s if s is not None else self.xsp_settle
         if s is None:
-            self.event("range: no settlement level yet")
+            self.event(f"{rec['play']}: no settlement level yet")
             return
-        owed = fly_value(rec["strike"], rec["width"], s)
+        due = owed(rec, s)
         q = rec["qty"]
-        rec.update(xsp_out=round(s, 2), t_out="16:00:00", sim_pnl=round((rec["sim_in"] - owed) * 100 * q, 2))
+        rec.update(xsp_out=round(s, 2), t_out="16:00:00", sim_pnl=round((rec["sim_in"] - due) * 100 * q, 2))
         if rec.get("filled_qty"):
-            rec["pnl"] = round((rec["credit"] - owed) * 100 * rec["filled_qty"], 2)
+            rec["pnl"] = round((rec["credit"] - due) * 100 * rec["filled_qty"], 2)
             rec["why"] = "settled at the bell"
         else:
             rec["pnl"] = 0.0
-        self.event(f"range settled: index {s:.2f} vs {rec['strike']} → owes {owed:.2f} of the {rec.get('credit', rec['sim_in']):.2f} credit", kind="exit")
-        self.book("range", rec)
+        self.event(f"{rec['play']} settled: index {s:.2f} vs {rec['strike']} → owes {due:.2f} of the {rec.get('credit', rec['sim_in']):.2f} credit", kind="exit")
+        self.book(rec["acct"], rec)
 
     def track_settle(self):
         """in the last minutes keep the freshest index level implied by XSP options (the bell value is the settlement)"""
         self.xsp_settle = getattr(self, "xsp_settle", None)
         hm = now_et().hour * 100 + now_et().minute
-        rec = self.trade("range")
-        if not rec or rec.get("booked") or hm < 1558 or int(time.time()) % 10:
+        if not any(t and not t.get("booked") for t in (self.trade("range"), self.trade("flow"))) or hm < 1558 or int(time.time()) % 10:
             return
         if hm >= 1601 and self.xsp_settle is not None:
             return
@@ -615,7 +727,7 @@ class Edge(Apex):
                      pnl={a: round(sum(t.get("pnl") or 0 for t in self.L[a]["trades"] if t["day"] == self.today), 2) for a in ACCTS})
         trades = [{k: t.get(k) for k in ("acct", "play", "side", "strike", "width", "qty", "t_in", "t_out", "why", "status", "pnl", "sim_pnl", "ai")} for t in self.today_trades()]
         summary = (f"SPY open {A.o0:.2f}, close {A.c[-1]:.2f} ({move:+.2f}%), day range {rng:.2f}%, 9:33 options priced a {self.imp or 0:.2f}% move. "
-                   f"Balances: buy ${self.L['buy']['cash']:.2f}, range ${self.L['range']['cash']:.2f}.")
+                   f"Balances: buy ${self.L['buy']['cash']:.2f}, range ${self.L['range']['cash']:.2f}, flow (13:00 credit spread) ${self.L['flow']['cash']:.2f}.")
         out = await asyncio.to_thread(self.desk.review, self.today, summary, self.S.get("thesis"), trades, self.J)
         if out:
             entry.update({k: out.get(k) for k in ("what_happened", "thesis_grade", "lesson", "proposal")})

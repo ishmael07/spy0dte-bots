@@ -16,7 +16,7 @@ p { margin:0 0 12px; max-width:70ch; } a { color:var(--accent); }
 table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
 th { text-align:left; color:var(--muted); font-weight:500; padding:10px 12px 10px 0; border-bottom:1px solid var(--line); white-space:nowrap; position:sticky; top:0; background:#fff; }
 td { padding:12px 12px 12px 0; border-bottom:1px solid var(--line); white-space:nowrap; } th.r, td.r { text-align:right; padding-right:0; padding-left:12px; }
-.up { color:var(--up); } .dn { color:var(--down); } .mut { color:var(--muted); }
+table.wrapcells td { white-space:normal; vertical-align:top; min-width:120px; } .up { color:var(--up); } .dn { color:var(--down); } .mut { color:var(--muted); }
 </style>
 <div class="wrap">
   <header><h1>Research</h1><nav><a href="index.html">Learning bots</a><a href="apex.html">Apex</a><a href="edge.html">Edge</a><a href="research.html" aria-current="page">Research</a></nav></header>
@@ -27,6 +27,29 @@ td { padding:12px 12px 12px 0; border-bottom:1px solid var(--line); white-space:
     <p>Each night the AI reads Edge's trades and its own review notes and proposes up to two new filters. Each one is backtested on every real session since Feb 2024 (<span id="labN"></span> so far; today's is added after each close), with the cut-off set on the first period and judged on the second (the two result columns, per trade at 2¢). A fixed statistical bar gives the verdict, not the AI.</p>
     <p>An idea that passes goes on live trial: it is scored on Edge's own real fills, trade by trade. After 20 kept trades it passes or fails the trial. Edge's rules only change when you say yes.</p>
     <div class="tscroll"><table id="lab"></table></div>
+  </section>
+
+  <section>
+    <p class="mut">Experiment 5 · Dec 6 2026 · backtest, not live trading</p>
+    <div class="verdict">Buying calls and puts: 109 rules tested, none held up. Selling the side the crowd is buying did.</div>
+    <p>The goal was a calls-and-puts strategy that wins often and trades often. To keep it honest, every rule was written down before any result was seen, picked on one period and judged on a later one it had never touched.</p>
+    <div class="tscroll"><table class="wrapcells">
+      <tr><th>What was tested</th><th>Rules</th><th>Data</th><th>Result</th></tr>
+      <tr><td>Breakouts, gap fades and follows, VWAP fades, RSI bounces, prior-day levels, time of day, calendar</td><td>52</td><td>SPY every minute, 2016 – 2026</td><td>4 looked good on 2016–21. All 4 lost on 2022–24.</td></tr>
+      <tr><td>Published high-win-rate setups: gap fills, first-hour range targets, lunch effect</td><td>17</td><td>Same</td><td>Won 70–88% of the time, exactly as often as a coin flip with the same target. No profit.</td></tr>
+      <tr><td>Follow or fade the morning move, by calm or wild market</td><td>18</td><td>Same</td><td>None passed.</td></tr>
+      <tr><td>Buy the call or put that option money flow or the implied move points to</td><td>22</td><td>Real 0DTE option prices, Feb 2024 – Nov 2026</td><td>None passed. Buying the side with the heavier flow was the steadiest loser.</td></tr>
+    </table></div>
+    <p>Why buying rarely wins: a same-day option loses value every minute. Rules that got SPY's direction right 55–57% of the time still won only 28–42% of their option trades.</p>
+    <h2 style="margin-top:28px">Sell the crowd</h2>
+    <p>The mirror of the steadiest loser. At 1:00 pm, sell an at-the-money call spread if more money has gone into calls since the open, or a put spread if more has gone into puts. Three strikes wide, held to the close, one trade every day. Per contract, with the 15-minute-late data the live engine sees:</p>
+    <div class="tscroll"><table>
+      <tr><th>Period</th><th class="r">Trades</th><th class="r">Won</th><th class="r">Average at 2¢</th><th class="r">Average at 5¢</th><th class="r">Months up</th></tr>
+      <tr><td>Feb 2024 – Jun 2025 (picked here)</td><td class="r">344</td><td class="r">66%</td><td class="r up">+$12.20</td><td class="r up">+$6.20</td><td class="r">76%</td></tr>
+      <tr><td>Jul 2025 – Oct 8 2026 (judged here)</td><td class="r">319</td><td class="r">68%</td><td class="r up">+$5.40</td><td class="r dn">−$0.60</td><td class="r">69%</td></tr>
+      <tr><td>Oct 9 – Nov 5 2026</td><td class="r">20</td><td class="r">80%</td><td class="r up">+$25.80</td><td class="r up">+$19.80</td><td class="r">2 of 2</td></tr>
+    </table></div>
+    <p>Selling the other, lighter side made nothing in the first two periods. The second period on its own is too weak to rule out luck, and at 5¢ a leg it is slightly negative, so real fills decide this. It runs as the third paper account on the <a href="edge.html">Edge page</a> from Dec 7 2026. The most one contract can lose is about $220.</p>
   </section>
 
   <section>

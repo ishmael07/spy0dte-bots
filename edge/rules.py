@@ -10,6 +10,11 @@ Two separate $500 accounts, one play each, at most one trade a day per account:
          WIDTH points away) and hold it to the cash settlement at the bell. Most it can lose: WIDTH x 100 - credit,
          set aside up front. Skipped on Fed-decision days and when the 9:33 straddle is very expensive (>= 0.80%).
 
+  FLOW   (account "flow")  at 13:00 look at which side of the SPY 0DTE chain has had more premium traded since the open
+         (calls or puts) and SELL that side: an at-the-money XSP call or put credit spread, FLOW_WIDTHS wide, held to
+         the cash settlement. Most it can lose: width x 100 - credit. Evidence: cp/flow.py, cp/sell_flow.py, cp/flow_lag.py
+         (buying the heavier side was the most reliable loser in the lab; this is the other side of that trade).
+
 Size follows the balance: one contract per LOT_CAPITAL dollars in the account (so a second contract at 2x, a third
 at 3x ...), never less than one while one still fits, and the pre-market AI brief can only cut it (never add).
 Why $600 a contract: on 677 days one contract of either play had a worst losing run of $500-1,100, and the
@@ -35,6 +40,18 @@ FOMC = {"2024-01-31", "2024-03-20", "2024-05-01", "2024-06-12", "2024-07-31", "2
         "2025-01-29", "2025-03-19", "2025-05-07", "2025-06-18", "2025-07-30", "2025-09-17", "2025-10-29", "2025-12-10",
         "2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09",
         "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-10-27", "2027-12-08"}
+
+FLOW_BAR = 210         # 13:00 ET
+FLOW_LATE = 15         # minutes after 13:00 the flow trade may still open
+FLOW_WIDTHS = (3, 2)   # credit-spread width, widest that fits first
+FLOW_MIN_SHARE = 0.20  # don't sell a spread that pays less than this share of its width
+FLOW_MIN_PREMIUM = 5e6 # dollars of option premium that must have traded for the reading to count
+
+
+def flow_side(imb):
+    """imb = (call premium - put premium) / total since the open. Sell the heavier side."""
+    return "C" if imb > 0 else "P"
+
 
 AI_MULT = {"normal": 1.0, "reduce": 0.5, "skip": 0.0}
 
@@ -99,6 +116,18 @@ def range_pick(equity, credits, ai="normal"):
     for w in WIDTHS:
         cr = credits.get(w)
         if cr is None or cr != cr or cr < MIN_CREDIT_SHARE * w or cr >= w:
+            continue
+        q = qty_for(equity, (w - cr) * 100, ai)
+        if q:
+            return w, cr, q
+    return None
+
+
+def flow_pick(equity, credits, ai="normal"):
+    """credits: {width: net credit per share}. -> (width, credit, qty) or None"""
+    for w in FLOW_WIDTHS:
+        cr = credits.get(w)
+        if cr is None or cr != cr or cr < FLOW_MIN_SHARE * w or cr >= w:
             continue
         q = qty_for(equity, (w - cr) * 100, ai)
         if q:
