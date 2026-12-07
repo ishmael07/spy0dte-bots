@@ -17,6 +17,10 @@ try:
                        for s in {k[0] for k in cl}}
 except Exception:
     data["classic"] = None
+try:
+    data["creators"] = json.load(open(os.path.join(ROOT, "data", "creator_calls.json")))
+except Exception:
+    data["creators"] = []
 lab = os.path.join(ROOT, "alpaca", "runtime", "data", "live", "edge_lab.json")
 data["lab"] = json.load(open(lab)) if os.path.exists(lab) else []
 try:

@@ -58,8 +58,9 @@ jobs:
           # nightly research desk: propose -> backtest -> verdict -> log (only after the close; never changes the rules)
           python edge/daily.py || true      # add today's session to the research history + tomorrow's feature context
           python edge/lab.py || true
+          python cp/creator_calls.py || true   # grade logged creator calls (reels) on real prices; scoreboard on the research page
           python research/page.py docs/research.html || true
-          git add alpaca/runtime/data/live docs || true
+          git add alpaca/runtime/data/live docs data/creator_calls.json || true
           git diff --cached --quiet || (git commit -q -m "apex final state" && (git push -q || (git pull -q --rebase -X ours && git push -q)))
       # Hand-off: a job that ends (or dies) while the market is still open starts its successor itself, so the
       # afternoon no longer depends on an outside timer (on 2026-12-07 the queued afternoon run failed to start and

@@ -29,6 +29,13 @@ table.wrapcells td { white-space:normal; vertical-align:top; min-width:120px; } 
     <div class="tscroll"><table id="lab"></table></div>
   </section>
 
+  <section id="creators">
+    <p class="mut">Creator scoreboard · graded on real prices after each close</p>
+    <div class="verdict" id="crH">Do trading reels beat a coin flip?</div>
+    <p>Trade plans posted by trading creators are logged before the session and graded the same way for everyone: buy the at-the-money 0DTE option when the plan triggers, sell at +50%, −50% or 3:50 pm, 5¢ a side, one contract. A level counts as broken after five 1-minute closes beyond it. This is a scoreboard, not a strategy; nothing here is traded.</p>
+    <div class="tscroll"><table class="wrapcells" id="cr"></table></div>
+  </section>
+
   <section>
     <p class="mut">Experiment 7 · Dec 7 2026 · backtest, not live trading</p>
     <div class="verdict">ORB, VWAP, EMA, RSI and riding the open with 0DTE options: 420 versions tested, none made money.</div>
@@ -222,4 +229,12 @@ render(); render2(); render3(); renderLab();
   const t=document.getElementById("x7"); if(!t||!D.classic) return; const m=v=>(v<0?"−$":"+$")+Math.abs(v).toFixed(2), c=v=>v<0?"dn":"up";
   t.innerHTML="<tr><th>Signal</th><th class=r>Trades</th><th class=r>Won, hold</th><th class=r>Average, hold</th><th class=r>Won, ±50%</th><th class=r>Average, ±50%</th></tr>"+
     Object.keys(N).filter(k=>D.classic[k]).map(k=>{const [n,w1,a1,w2,a2]=D.classic[k]; return `<tr><td>${N[k]}</td><td class=r>${n}</td><td class=r>${w1}%</td><td class="r ${c(a1)}">${m(a1)}</td><td class=r>${w2}%</td><td class="r ${c(a2)}">${m(a2)}</td></tr>`}).join(""); })();
+(function(){ const t=document.getElementById("cr"), C=D.creators||[]; if(!t) return; const esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const m=v=>(v<0?"−$":"+$")+Math.abs(v).toFixed(0);
+  t.innerHTML="<tr><th>Day</th><th>Who</th><th>The call</th><th>What the rule traded</th><th class=r>Result</th></tr>"+C.slice().reverse().map(c=>{const g=c.grade;
+    const what=!g?"Waiting for the close":g.result==="no trade"?"No trade: "+esc(g.why):g.in==null?"Triggered "+esc(g.side)+" at "+esc(g.t_in)+", no option price":`Bought ${g.strike} ${g.side} at ${g.t_in} for $${(g.in*100).toFixed(0)}, sold ${g.t_out} (${esc(g.why)})`+(g.opp_pnl!=null?`. The opposite option: ${m(g.opp_pnl)}`:"");
+    const res=!g||g.pnl==null?"":`<span class="${g.pnl<0?"dn":"up"}">${m(g.pnl)}</span>`;
+    return `<tr><td>${esc(c.day)}</td><td>${esc(c.who)}<br><span class=mut>${esc(c.where||"")}</span></td><td>${esc(c.said)}</td><td>${what}</td><td class=r>${res}</td></tr>`}).join("");
+  const G=C.filter(c=>c.grade&&c.grade.pnl!=null), w=G.filter(c=>c.grade.pnl>0).length, tot=G.reduce((a,c)=>a+c.grade.pnl,0);
+  if(G.length) document.getElementById("crH").textContent=`Creator calls: ${w} of ${G.length} won, ${m(tot)} in total so far.`; })();
 </script>
