@@ -3,12 +3,14 @@
   1. PROPOSE  the AI reads the journal (lessons + proposals from the nightly reviews), Edge's own trades and every idea
               already tested, and proposes up to two new filters in a fixed vocabulary (it cannot write code or rules).
               Without an API key the desk walks a fixed list of filters instead, so the loop never stops.
-  2. TEST     each idea is run on the history (data/research_days.json: 687 real sessions) on top of the account's
-              current rule. The cut-off is set on the first period only; the second period is the out-of-sample test.
+  2. TEST     each idea is run on the history (687 lab sessions + every session since, added nightly by edge/daily.py)
+              on top of the account's current rule. The cut-off is set on the first period only; the second period is the out-of-sample test.
   3. VERDICT  a fixed statistical bar decides, not the AI:  promising = better than the current rule in BOTH periods,
               still positive at the costly-fill assumption out of sample, enough trades, and 95% sure the kept days beat the dropped ones.
-  4. LOG      everything, pass or fail, goes to edge_lab.json and the Research page. Nothing changes Edge's rules:
-              a promising idea waits for a human yes.
+  4. TRIAL    an idea that passes goes on live trial: it is scored on Edge's own real fills (would it have kept or
+              dropped each trade?). After 20 kept trades it either passes the trial or fails it.
+  5. LOG      everything, pass or fail, goes to edge_lab.json and the Research page. Nothing changes Edge's rules:
+              an idea that passes the live trial waits for a human yes.
 
   python3 edge/lab.py [--live DIR] [--n 2]
 """
@@ -92,6 +94,9 @@ def test(days, acct, feature, keep, cut):
               ("beat the current rule in the second period", k("test", 0.02) is not None and k("test", 0.02) > bs("test", 0.02)),
               ("still positive at costly fills, out of sample", k("test", 0.05) is not None and k("test", 0.05) > 0),
               ("95% sure the kept days beat the dropped days", luck is not None and luck >= 0.95)]
+    lk, ld = s["live|0.02"]["kept"], s["live|0.02"]["dropped"]
+    if lk["n"] >= 15 and ld["n"] >= 5:                 # the newest sessions (after both periods) count once there are enough
+        checks.append(("holds on the newest sessions", lk["mean"] > ld["mean"]))
     out["checks"] = [dict(name=n, ok=bool(ok)) for n, ok in checks]
     out["verdict"] = "promising" if all(ok for _, ok in checks) else "rejected"
     return out
@@ -155,9 +160,37 @@ def propose_grid(done, n):
     return out
 
 
+TRIAL_MIN = 20
+
+
+def score(log, ledger):
+    """Live trial: every idea that passed the backtest is scored on Edge's own real fills after the night it passed.
+    For each real trade, would the filter have kept it? Compare kept vs dropped, dollars per contract."""
+    for x in log:
+        if x["verdict"] != "promising":
+            continue
+        kept, dropped = [], []
+        for t in (ledger.get(x["account"]) or {}).get("trades", []):
+            v = (t.get("feat") or {}).get(x["feature"])
+            if not t.get("booked") or t.get("status") == "missed" or t.get("pnl") is None or t.get("day", "") <= x["day"] or v is None:
+                continue
+            per = t["pnl"] / max(1, t.get("filled_qty") or t.get("qty") or 1)
+            (kept if (v > x["thr"] if x["keep_when"] == "high" else v <= x["thr"]) else dropped).append(per)
+        tr = dict(kept=len(kept), kept_avg=round(float(np.mean(kept)), 2) if kept else None, dropped=len(dropped), dropped_avg=round(float(np.mean(dropped)), 2) if dropped else None)
+        x["trial"] = tr
+        if x.get("status") in ("adopted", "declined"):
+            continue
+        if len(kept) >= TRIAL_MIN and len(dropped) >= 5:
+            x["status"] = "passed live trial, waiting for your yes" if tr["kept_avg"] > max(0, tr["dropped_avg"]) else "failed live trial"
+        else:
+            x["status"] = f"on live trial ({len(kept) + len(dropped)} real trades so far)"
+
+
 def run(live, n=2, force=False):
     load = lambda p, d: json.load(open(p)) if os.path.exists(p) else d
-    days = json.load(open(os.path.join(ROOT, "data", "research_days.json")))
+    from edge import daily, daydata, rules
+    base, extra = daily.load_raw(live)
+    days = daydata.derive(base + extra, rules.range_ok, rules.rich_ok, rules.ride_ok)
     path = os.path.join(live, "edge_lab.json")
     log = load(path, [])
     done = {key(x) for x in log}
@@ -184,9 +217,10 @@ def run(live, n=2, force=False):
         if r is None:
             continue
         rec = dict(p, day=today, key=key(p), what=FEATURES[p["feature"]][0], n_tested=len(log) + 1, **r)
-        rec["status"] = "waiting for your yes or no" if r["verdict"] == "promising" else "rejected"
+        rec["status"] = "on live trial (0 real trades so far)" if r["verdict"] == "promising" else "rejected"
         log.append(rec)
         print(f"lab: {rec['key']:40} -> {rec['verdict']}  (" + ", ".join(c["name"] for c in rec["checks"] if not c["ok"]) + ")")
+    score(log, load(os.path.join(live, "edge_ledger.json"), {}))
     json.dump(log, open(path + ".tmp", "w"), separators=(",", ":"))
     os.replace(path + ".tmp", path)
     return log

@@ -24,7 +24,8 @@ td { padding:12px 12px 12px 0; border-bottom:1px solid var(--line); white-space:
   <section style="padding-top:8px">
     <p class="mut">Nightly research desk · runs after every close</p>
     <div class="verdict" id="labH"></div>
-    <p>Each night the AI reads Edge's trades and its own review notes and proposes up to two new filters. Each one is backtested on 687 real sessions, with the cut-off set on the first period and judged on the second (the two result columns, per trade at 2¢). A fixed statistical bar gives the verdict, not the AI. Nothing changes Edge's rules until you say yes.</p>
+    <p>Each night the AI reads Edge's trades and its own review notes and proposes up to two new filters. Each one is backtested on every real session since Feb 2024 (<span id="labN"></span> so far; today's is added after each close), with the cut-off set on the first period and judged on the second (the two result columns, per trade at 2¢). A fixed statistical bar gives the verdict, not the AI.</p>
+    <p>An idea that passes goes on live trial: it is scored on Edge's own real fills, trade by trade. After 20 kept trades it passes or fails the trial. Edge's rules only change when you say yes.</p>
     <div class="tscroll"><table id="lab"></table></div>
   </section>
 
@@ -145,14 +146,15 @@ function render3() {
     return `<tr><td>${N[k]}</td><td>${sub === "all days" ? "All" : "Cheap mornings"}</td><td class="r">${a["0.02"].n}</td>${c(a["0.02"])}${c(a["0.05"])}${P.map((p) => `<td class="r">${m(G[`${k}|${sub}|${p[0]}`]["0.02"])}</td>`).join("")}</tr>`; })).join("");
 }
 function renderLab() {
-  const L = [...(D.lab || [])].reverse(), ok = L.filter((x) => x.verdict === "promising").length;
-  $("labH").textContent = L.length ? `${L.length} ideas tested, ${ok} waiting for your yes or no.` : "First run is after the next close.";
+  const L = [...(D.lab || [])].reverse(), tr = L.filter((x) => /on live trial/.test(x.status)).length, w = L.filter((x) => /waiting/.test(x.status)).length;
+  $("labN").textContent = D.sessions || 687;
+  $("labH").textContent = L.length ? `${L.length} ideas tested. ${tr} on live trial, ${w} waiting for your yes.` : "First run is after the next close.";
   const cell = (r) => !r || r.mean == null ? "—" : `<b class="${cls(r.mean)}">${sgn(r.mean, 1)}</b> <span class="mut">${r.n} trades</span>`;
   $("lab").innerHTML = !L.length ? "" : `<tr><th>Night</th><th>Idea</th><th>From</th><th class="r">Current rule</th><th class="r">With the filter</th><th style="padding-left:28px">Verdict</th></tr>` +
     L.map((x) => { const s = x.stats["test|0.02"], fail = x.checks.filter((c) => !c.ok).map((c) => c.name);
       return `<tr><td>${x.day.slice(5)}</td><td style="white-space:normal;min-width:300px"><b>${x.account === "buy" ? "Calls & puts" : "XSP range"}:</b> only on days with a ${x.keep_when} value for: ${x.what}.${x.by === "ai" ? `<br><span class="mut">${x.hypothesis.replace(/[<>&]/g, "")}</span>` : ""}</td>
         <td>${x.by === "ai" ? "AI · " + x.source : "checklist"}</td><td class="r">${cell(s.base)}</td><td class="r">${cell(s.kept)}</td>
-        <td style="white-space:normal;min-width:200px;padding-left:28px">${x.verdict === "promising" ? `<b class="up">Passed</b><br><span class="mut">waiting for your yes or no</span>` : `<b class="dn">Rejected</b><br><span class="mut">failed: ${fail[0] || ""}${fail.length > 1 ? " +" + (fail.length - 1) + " more" : ""}</span>`}</td></tr>`; }).join("");
+        <td style="white-space:normal;min-width:200px;padding-left:28px">${x.verdict === "promising" ? `<b class="up">Passed the backtest</b><br><span class="mut">${x.status}${x.trial && x.trial.kept ? ` · kept ${x.trial.kept} at ${sgn(x.trial.kept_avg, 0)}, dropped ${x.trial.dropped}${x.trial.dropped ? " at " + sgn(x.trial.dropped_avg, 0) : ""} per contract` : ""}</span>` : `<b class="dn">Rejected</b><br><span class="mut">failed: ${fail[0] || ""}${fail.length > 1 ? " +" + (fail.length - 1) + " more" : ""}</span>`}</td></tr>`; }).join("");
 }
 render(); render2(); render3(); renderLab();
 </script>

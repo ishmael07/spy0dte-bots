@@ -204,6 +204,7 @@ class Edge(Apex):
     def start_day(self, first_open):
         sig, pc, prior, endi = self.history()
         self.half_day = endi < 389
+        self.open0, self.pc, self.feat14 = first_open, pc, {}
         self.lanes = {"A": core.Session(first_open, pc, sig, prior, end=min(rules.RIDE_END, endi), books=("ride",), max_trades=1)}
         self.event(f"day ready: open {first_open:.2f}, prev close {pc:.2f}, normal range at 10:00 ±{sig[30] * 100:.2f}%")
 
@@ -243,6 +244,7 @@ class Edge(Apex):
             self.L["buy"]["trades"].append(rec)
             self.event(f"breakout {word} at {spot:.2f} fired while offline — missed", kind="miss")
             return
+        rec["feat"] = self.features("buy")
         ch = self.chain(side, spot)                  # at the money first, then further out
         pick = rules.ride_pick(self.L["buy"]["cash"], [(k, ba[1] + orders.EDGE) for k, s, ba in ch], rec["ai"])
         if not pick:
@@ -367,6 +369,26 @@ class Edge(Apex):
                 sess.setdefault(t.strftime("%Y-%m-%d"), [None] * 390)[i] = b["c"]
         return [sess[d] for d in sorted(sess) if d < self.today]
 
+    def features(self, acct):
+        """What the research desk's filters look at, snapshotted onto the trade so ideas can be scored on real fills.
+        Recording only: it never decides a trade, and any failure here returns what it has."""
+        f = {}
+        try:
+            wd = now_et().weekday()
+            f.update(imp933=self.imp, monday=int(wd == 0), friday=int(wd == 4))
+            o, pc = getattr(self, "open0", None), getattr(self, "pc", None)
+            if o and pc:
+                f.update(gap=round(o / pc - 1, 5), abs_gap=round(abs(o / pc - 1), 5))
+            p = os.path.join(LIVE, "edge_context.json")
+            ctx = json.load(open(p)) if os.path.exists(p) else {}
+            if ctx.get("after", "9") < self.today and pc and abs(ctx.get("prev_close", 0) / pc - 1) < 0.003:      # context is for today
+                f.update({k: ctx.get(k) for k in ("prev_ret", "abs_prev_ret", "prev_range", "nr7", "vrp1", "vrp5")})
+            if acct == "range":
+                f.update(getattr(self, "feat14", {}))
+        except Exception as e:
+            f["error"] = repr(e)[:80]
+        return f
+
     def richness(self, ch, k, level):
         """14:00 straddle time value (as a fraction of the index) divided by the forecast remaining move"""
         try:
@@ -375,7 +397,18 @@ class Edge(Apex):
             today = self.today_bars()
             closes = [today[i]["c"] if i in today else None for i in range(rules.RANGE_BAR + 1)]
             fc = rules.move_forecast(self.closes_history(), closes)
-            return round(tv / level / fc, 3) if fc and tv > 0 else None
+            rich = round(tv / level / fc, 3) if fc and tv > 0 else None
+            try:
+                import math
+                cs = [x for x in closes if x]
+                bars = [today[i] for i in sorted(today) if i <= rules.RANGE_BAR]
+                o = getattr(self, "open0", None) or bars[0]["o"]
+                self.feat14 = dict(rich=rich, imp14=round(tv / level, 6), rv_am=round(math.sqrt(sum(math.log(b / a) ** 2 for a, b in zip(cs, cs[1:]))), 6),
+                                   am_range=round((max(b["h"] for b in bars) - min(b["l"] for b in bars)) / bars[0]["c"], 6),
+                                   dist_open=round(abs(cs[-1] / o - 1), 6), am_ret=round(cs[-1] / o - 1, 6))
+            except Exception:
+                self.feat14 = dict(rich=rich)
+            return rich
         except Exception as e:
             self.event(f"move forecast failed: {e!r}"[:160], kind="error")
             return None
@@ -407,6 +440,7 @@ class Edge(Apex):
             self.event("14:00 range trade skipped: " + (f"options price only {rich:.2f}× the forecast move (need {rules.RICH_MIN:.2f}×)" if rich else "could not compute the move forecast"), kind="skip")
             return
         rec["rich"] = rich
+        rec["feat"] = self.features("range")
         fq = {w: self.fly_quote(ch, k, w) for w in rules.WIDTHS}
         worst = {w: v[0] - FLY_STEPS[-1] for w, v in fq.items() if v}         # size on the worst credit we would accept
         pick = rules.range_pick(self.L["range"]["cash"], worst, rec["ai"])

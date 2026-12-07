@@ -54,6 +54,7 @@ jobs:
           # final save after all processes are done (Edge settles at the bell and writes its review after run.py's last publish)
           (cd alpaca/runtime && python ../../edge/page.py && cp web/edge.html ../../docs/edge.html) || true
           # nightly research desk: propose -> backtest -> verdict -> log (only after the close; never changes the rules)
+          python edge/daily.py || true      # add today's session to the research history + tomorrow's feature context
           python edge/lab.py || true
           python research/page.py docs/research.html || true
           git add alpaca/runtime/data/live docs || true

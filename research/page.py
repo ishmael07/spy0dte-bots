@@ -13,6 +13,12 @@ data["filters"] = json.load(open(os.path.join(ROOT, "data", "research_filters.js
 data["signals"] = json.load(open(os.path.join(ROOT, "data", "research_signals.json")))
 lab = os.path.join(ROOT, "alpaca", "runtime", "data", "live", "edge_lab.json")
 data["lab"] = json.load(open(lab)) if os.path.exists(lab) else []
+try:
+    sys.path.insert(0, ROOT)
+    from edge import daily
+    data["sessions"] = sum(len(x) for x in daily.load_raw(os.path.dirname(lab)))
+except Exception:
+    data["sessions"] = None
 page = open(os.path.join(ROOT, "web", "research_template.html")).read().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "research.html")
 open(out, "w").write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
