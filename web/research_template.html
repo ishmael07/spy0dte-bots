@@ -30,6 +30,30 @@ table.wrapcells td { white-space:normal; vertical-align:top; min-width:120px; } 
   </section>
 
   <section>
+    <p class="mut">Experiment 7 · Dec 7 2026 · backtest, not live trading</p>
+    <div class="verdict">ORB, VWAP, EMA, RSI and riding the open with 0DTE options: 420 versions tested, none made money.</div>
+    <p>Thirteen classic day-trading signals, each traded three ways (at-the-money option, in-the-money option, debit spread) with five ways of getting out (hold to 3:50 pm, +50% / −50%, +100% / −40%, one hour, back through VWAP). Real SPY option prices, 687 days, one contract, 5¢ a side. Rules fixed first, picked on Feb 2024 – Jun 2025, judged on Jul 2025 – Oct 2026.</p>
+    <div class="tscroll"><table id="x7"></table></div>
+    <p class="mut">Judged period only, at-the-money option, per trade.</p>
+    <p>Not one of the 420 versions cleared the bar on the first period, so there was nothing to carry to the second. Of the 210 that follow the signal, 24 were above zero in the first period and 7 in the second, about what luck gives. Tighter exits raise the win rate toward 50%, but the losses then outweigh the wins.</p>
+    <p>One thing did repeat in both periods: following the move loses less than betting against it, by $15 – $30 a trade. Trend is real, but smaller than what the option costs. That is why Edge's breakout account only buys on days when options are cheap.</p>
+  </section>
+
+  <section>
+    <p class="mut">Experiment 8 · Dec 7 2026 · backtest, not live trading</p>
+    <div class="verdict">Earnings-size gaps in big tech: fading them with options did not hold up either.</div>
+    <p>NVDA, AVGO, TSLA, AAPL, AMD, META, MSFT, AMZN. Every day since Feb 2024 that one of them opened more than 5% away from its prior close (157 days). At 9:35 buy that week's at-the-money option, sell at 3:50 pm. Real option prices, 5¢ a side.</p>
+    <div class="tscroll"><table>
+      <tr><th>Trade</th><th>Period</th><th class="r">Trades</th><th class="r">Won</th><th class="r">Average</th><th class="r">Typical</th></tr>
+      <tr><td>Bet the gap reverses</td><td>Feb 2024 – Jun 2025</td><td class="r">81</td><td class="r">44%</td><td class="r up">+$115</td><td class="r dn">−$43</td></tr>
+      <tr><td>Bet the gap reverses</td><td>Jul 2025 – Dec 2026</td><td class="r">76</td><td class="r">43%</td><td class="r dn">−$33</td><td class="r dn">−$96</td></tr>
+      <tr><td>Bet the gap continues</td><td>Feb 2024 – Jun 2025</td><td class="r">81</td><td class="r">36%</td><td class="r dn">−$90</td><td class="r dn">−$119</td></tr>
+      <tr><td>Bet the gap continues</td><td>Jul 2025 – Dec 2026</td><td class="r">76</td><td class="r">37%</td><td class="r dn">−$51</td><td class="r dn">−$195</td></tr>
+    </table></div>
+    <p>Fading looked good in the first period and lost in the second. Chasing the gap lost in both. These options also cost $570 – $900 each, more than a $500 account can buy.</p>
+  </section>
+
+  <section>
     <p class="mut">Experiment 5 · Dec 6 2026 · backtest, not live trading</p>
     <div class="verdict">Buying calls and puts: 109 rules tested, none held up. Selling the side the crowd is buying did.</div>
     <p>The goal was a calls-and-puts strategy that wins often and trades often. To keep it honest, every rule was written down before any result was seen, picked on one period and judged on a later one it had never touched.</p>
@@ -193,4 +217,9 @@ function renderLab() {
         <td style="white-space:normal;min-width:200px;padding-left:28px">${x.verdict === "promising" ? `<b class="up">Passed the backtest</b><br><span class="mut">${x.status}${x.trial && x.trial.kept ? ` · kept ${x.trial.kept} at ${sgn(x.trial.kept_avg, 0)}, dropped ${x.trial.dropped}${x.trial.dropped ? " at " + sgn(x.trial.dropped_avg, 0) : ""} per contract` : ""}</span>` : `<b class="dn">Rejected</b><br><span class="mut">failed: ${fail[0] || ""}${fail.length > 1 ? " +" + (fail.length - 1) + " more" : ""}</span>`}</td></tr>`; }).join("");
 }
 render(); render2(); render3(); renderLab();
+
+(function(){ const N={orb5:"Opening range breakout, 5 min",orb15:"Opening range breakout, 15 min",orb30:"Opening range breakout, 30 min",open_ride5:"Follow the first 5 minutes",open_ride30:"Follow the first 30 minutes",vwap_ema_trend:"Above VWAP + EMA 9 over 21",ema_cross:"EMA 9 / 21 cross",vwap_reclaim:"VWAP reclaim",vwap_fade:"Fade a stretch from VWAP",rsi_momo:"RSI momentum (above 60 / below 40)",rsi_revert:"RSI bounce (back above 30 / below 70)",pd_break:"Break of yesterday's high or low",gap_go:"Follow a gap over 0.3%",gap_fade:"Fade a gap over 0.3%"};
+  const t=document.getElementById("x7"); if(!t||!D.classic) return; const m=v=>(v<0?"−$":"+$")+Math.abs(v).toFixed(2), c=v=>v<0?"dn":"up";
+  t.innerHTML="<tr><th>Signal</th><th class=r>Trades</th><th class=r>Won, hold</th><th class=r>Average, hold</th><th class=r>Won, ±50%</th><th class=r>Average, ±50%</th></tr>"+
+    Object.keys(N).filter(k=>D.classic[k]).map(k=>{const [n,w1,a1,w2,a2]=D.classic[k]; return `<tr><td>${N[k]}</td><td class=r>${n}</td><td class=r>${w1}%</td><td class="r ${c(a1)}">${m(a1)}</td><td class=r>${w2}%</td><td class="r ${c(a2)}">${m(a2)}</td></tr>`}).join(""); })();
 </script>

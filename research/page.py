@@ -11,6 +11,12 @@ data["days"] = [dict(day=d["day"], trades=[{k: (round(t[k], 5) if isinstance(t[k
 data["structures"] = json.load(open(os.path.join(ROOT, "data", "research_structures.json")))["summary"]
 data["filters"] = json.load(open(os.path.join(ROOT, "data", "research_filters.json")))
 data["signals"] = json.load(open(os.path.join(ROOT, "data", "research_signals.json")))
+try:
+    cl = {(r["sig"], r["st"], r["ex"]): r["test"] for r in json.load(open(os.path.join(ROOT, "data", "cp_classic.json"))) if not r["anti"] and "test" in r}
+    data["classic"] = {s: [cl[s, "atm", "hold"]["n"], cl[s, "atm", "hold"]["win"], cl[s, "atm", "hold"]["a5"], cl[s, "atm", "t50"]["win"], cl[s, "atm", "t50"]["a5"]]
+                       for s in {k[0] for k in cl}}
+except Exception:
+    data["classic"] = None
 lab = os.path.join(ROOT, "alpaca", "runtime", "data", "live", "edge_lab.json")
 data["lab"] = json.load(open(lab)) if os.path.exists(lab) else []
 try:
