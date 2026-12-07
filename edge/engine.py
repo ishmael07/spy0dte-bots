@@ -218,7 +218,8 @@ class Edge(Apex):
                 self.buy_enter(S, t, b["c"], replay)
             else:
                 self.buy_exit(t, b["c"])
-        if i == rules.RANGE_BAR:
+        if i >= rules.RANGE_BAR and not self.S.get("range_seen"):      # >= : a minute with no SPY print on IEX must not skip the day
+            self.S["range_seen"] = True
             self.range_enter(b["c"], replay)
         self.dirty = True
 
@@ -362,7 +363,7 @@ class Edge(Apex):
             return
         rec = dict(tag=f"edge-range-{self.ymd}", acct="range", play="range", day=self.today, bar=self.last_i, spy_in=spot,
                    t_in=now_et().strftime("%H:%M:%S"), ai=self.risk("range"))
-        if replay and minute_index(now_et()) - rules.RANGE_BAR > 3:
+        if minute_index(now_et()) - rules.RANGE_BAR > 3:
             rec.update(status="missed", why="14:00 passed while the engine was offline", booked=True, pnl=0.0, sim_pnl=0.0)
             self.L["range"]["trades"].append(rec)
             self.event("14:00 range trade missed — engine was offline", kind="miss")
