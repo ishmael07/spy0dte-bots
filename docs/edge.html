@@ -52,7 +52,7 @@ p { margin:0 0 12px; max-width:70ch; }
   </header>
 
   <div class="bar">
-    <div class="seg" id="acctSeg" role="group" aria-label="Account"><button data-v="buy">Calls &amp; puts</button><button data-v="range">XSP range</button><button data-v="flow">Sell the crowd</button></div>
+    <div class="seg" id="acctSeg" role="group" aria-label="Account"><button data-v="buy">Calls &amp; puts</button><button data-v="range">XSP range</button><button data-v="flow">Sell the crowd 1 pm</button><button data-v="flow2">Sell the crowd 2 pm</button></div>
     <div class="seg" id="viewSeg" role="group" aria-label="Numbers shown"><button data-v="real">Real broker fills</button><button data-v="sim">Simulation</button></div>
   </div>
 
@@ -96,7 +96,7 @@ p { margin:0 0 12px; max-width:70ch; }
     <div class="two">
       <div class="card"><b>Calls &amp; puts</b><p style="margin-top:8px">Buys one at-the-money SPY call or put when SPY breaks out of its normal range for the time of day, and only on mornings when options are cheap (the 9:33 straddle prices a move under 0.45%). Sells when SPY closes back inside the range, or at 3:40. The most it can lose is what it paid.</p></div>
       <div class="card" style="margin-top:0"><b>XSP range</b><p style="margin-top:8px">At 2:00 it sells an XSP iron fly: a bet that the S&amp;P 500 finishes near where it is. It collects cash up front, keeps it if the index sits still, and holds to the cash settlement at the bell. The most it can lose is fixed and set aside when the trade opens. It only trades when the options are priced rich: at least 1.09× the move our forecast expects for the last two hours. Skips Fed days and wild mornings.</p></div>
-      <div class="card" style="margin-top:0"><b>Sell the crowd</b><p style="margin-top:8px">At 1:00 it checks which side of today's SPY options has had more money traded since the open, calls or puts, and sells that side: an at-the-money XSP call or put spread, held to the bell. It wins when the crowd's side does not pay off. The most it can lose is fixed when the trade opens. On 682 past days this won about two trades in three and averaged +$14, +$4 and +$19 a contract across the three periods at cheap fills; at costly fills the middle period was slightly negative. Started Dec 7 2026 as an experiment.</p></div>
+      <div class="card" style="margin-top:0"><b>Sell the crowd</b><p style="margin-top:8px">At 1:00 it checks which side of today's SPY options has had more money traded since the open, calls or puts, and sells that side: an at-the-money XSP call or put spread, held to the bell. It wins when the crowd's side does not pay off. The most it can lose is fixed when the trade opens. On 682 past days this won about two trades in three and averaged +$14, +$4 and +$19 a contract across the three periods at cheap fills; at costly fills the middle period was slightly negative. Started Dec 7 2026 as an experiment. From Dec 8 a second account makes the same trade at 2:00 with the flow seen by then, the one other entry time that beat 1:00 in both test periods (about 68–70% won, +$12 and +$8 a contract at cheap fills, +$6 and +$2 at costly ones).</p></div>
     </div>
     <p style="margin-top:20px">Size follows the balance: one contract for every $600 in the account. The AI reads the news before the open and again before 2:00; it can halve a trade or cancel it, never add to one.</p>
   </section>
@@ -117,7 +117,7 @@ const key = () => (view === "real" ? "pnl" : "sim_pnl");
 const etEpoch = (day, hms) => { if (!hms) return null; const [h, m, s] = hms.split(":").map(Number);
   const probe = new Date(day + "T12:00:00Z"); const et = new Date(probe.toLocaleString("en-US", { timeZone: "America/New_York" }));
   const off = Math.round((probe - et) / 3.6e6); return Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), h + off, m, s || 0) / 1000; };
-const NAME = { buy: "Calls & puts", range: "XSP range", flow: "Sell the crowd" };
+const NAME = { buy: "Calls & puts", range: "XSP range", flow: "Sell the crowd 1 pm", flow2: "Sell the crowd 2 pm" };
 const label = (t) => t.play === "flow" ? (t.strike ? `${t.side === "C" ? "Call" : "Put"} spread ${t.strike}/${t.side === "C" ? t.strike + t.width : t.strike - t.width}` : "Credit spread") : t.play === "ride" ? `${t.side === "C" ? "Call" : "Put"} ${t.strike ?? ""}` : t.strike ? `Iron fly ${t.strike - t.width}/${t.strike}/${t.strike + t.width}` : "Iron fly";
 const chartOpts = () => ({ layout: { background: { color: "transparent" }, textColor: css("--muted"), fontFamily: css("--f"), fontSize: 14, attributionLogo: false },
   grid: { vertLines: { visible: false }, horzLines: { color: css("--line") } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
@@ -204,7 +204,7 @@ function render() {
   const J = (D.journal || []).slice(-12).reverse(), scored = (D.journal || []).filter((j) => j.p_big_move != null);
   const brier = scored.length ? scored.reduce((s, j) => s + (j.p_big_move - (j.big ? 1 : 0)) ** 2, 0) / scored.length : null;
   $("journal").innerHTML = (brier != null && scored.length >= 5 ? `<p>AI big-move forecasts scored over ${scored.length} days: <b>${brier.toFixed(3)}</b> (0.21 is what always guessing the base rate scores; lower is better).</p>` : "") +
-    (J.length ? J.map((j) => `<div class="card"><b>${esc(j.day)}</b> · SPY ${j.move > 0 ? "+" : ""}${j.move}% · calls &amp; puts <span class="${cls(j.pnl.buy)}">${sgn(j.pnl.buy)}</span> · range <span class="${cls(j.pnl.range)}">${sgn(j.pnl.range)}</span>${j.pnl.flow != null ? ` · sell the crowd <span class="${cls(j.pnl.flow)}">${sgn(j.pnl.flow)}</span>` : ""}
+    (J.length ? J.map((j) => `<div class="card"><b>${esc(j.day)}</b> · SPY ${j.move > 0 ? "+" : ""}${j.move}% · calls &amp; puts <span class="${cls(j.pnl.buy)}">${sgn(j.pnl.buy)}</span> · range <span class="${cls(j.pnl.range)}">${sgn(j.pnl.range)}</span>${j.pnl.flow != null ? ` · sell the crowd 1 pm <span class="${cls(j.pnl.flow)}">${sgn(j.pnl.flow)}</span>` : ""}${j.pnl.flow2 != null ? ` · 2 pm <span class="${cls(j.pnl.flow2)}">${sgn(j.pnl.flow2)}</span>` : ""}
       ${j.lesson ? `<dl style="margin-top:10px"><dt>What happened</dt><dd>${esc(j.what_happened)}</dd><dt>Thesis</dt><dd>${esc((j.thesis_grade || "").replace("_", " "))}</dd><dt>Lesson</dt><dd>${esc(j.lesson)}</dd><dt>To test</dt><dd>${esc(j.proposal)}</dd></dl>` : ""}</div>`).join("")
       : `<p class="empty">Written after each close: what happened, whether the morning thesis held, one lesson, and one rule change to test on the history before it is ever used.</p>`);
   // backtest
