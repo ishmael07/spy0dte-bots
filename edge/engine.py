@@ -563,7 +563,7 @@ class Edge(Apex):
         kl = k + w if side == "C" else k - w
         rec.update(side=side, strike=k, width=w, qty=qty, xsp_in=round(level, 2), legs=[xsp(self.today, side, k), xsp(self.today, side, kl)],
                    mid_credit=round(m, 3), nat_credit=round(nat, 3), sim_in=round(m - 2 * SIM_SLIP, 3),
-                   risk=round((w - (m - FLY_STEPS[-1])) * 100 * qty, 2), step=0, flow=fl, feat=dict(self.features("flow"), imb=fl["imb"]))
+                   risk=round((w - (m - FLY_STEPS[-1])) * 100 * qty, 2), step=0, flow=fl, feat=dict(self.features("flow"), flow_imb=fl["imb"], abs_flow_imb=abs(fl["imb"])))
         self.L["flow"]["trades"].append(rec)
         self.event(f"SELL {name[:-1].upper()} SPREAD {qty}× XSP {k}/{kl} — ${fl['calls']:.0f}M of calls vs ${fl['puts']:.0f}M of puts traded, so {name} are the crowded side; "
                    f"mid credit {m:.2f}, most it can lose ${rec['risk']:.0f}; held to the bell", kind="order")

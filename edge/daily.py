@@ -26,6 +26,9 @@ DATA = "https://data.alpaca.markets"
 
 def load_raw(live):
     base = json.load(open(os.path.join(ROOT, "data", "research_days_raw.json")))
+    p = os.path.join(ROOT, "data", "research_flow.json")       # flow fields for the lab history (from cp/flow_lag.py)
+    fl = json.load(open(p)) if os.path.exists(p) else {}
+    base = [dict(r, **fl[r["day"]]) if r["day"] in fl else r for r in base]
     p = os.path.join(live, "edge_days.json")
     extra = json.load(open(p)) if os.path.exists(p) else []
     last = base[-1]["day"]
@@ -69,9 +72,9 @@ def spy_sessions(H, start_day):
 
 def option_lookup(H, d, lo, hi):
     y = d[2:4] + d[5:7] + d[8:10]
-    syms = [f"SPY{y}{s}{k * 1000:08d}" for k in range(int(lo) - 4, int(hi) + 6) for s in "CP"]
+    syms = [f"SPY{y}{s}{k * 1000:08d}" for k in range(int(lo) - daydata.FLOW_NEAR, int(hi) + daydata.FLOW_NEAR + 2) for s in "CP"]
     off = int(datetime.fromisoformat(d + "T12:00:00").replace(tzinfo=ET).utcoffset().total_seconds() // 3600)
-    res = {}
+    res, vol = {}, {}
     for i in range(0, len(syms), 100):
         tok = None
         while True:
@@ -81,10 +84,12 @@ def option_lookup(H, d, lo, hi):
             j = feed._get(H, f"{DATA}/v1beta1/options/bars", p)
             for s, bl in (j.get("bars") or {}).items():
                 c = res.setdefault(s[-9] + str(int(s[-8:]) // 1000), np.full(390, np.nan))
+                pv = vol.setdefault(s[-9] + str(int(s[-8:]) // 1000), np.zeros(390))
                 for b in bl:
                     m = (int(b["t"][11:13]) + off) * 60 + int(b["t"][14:16]) - 570
                     if 0 <= m < 390:
                         c[m] = b["c"]
+                        pv[m] = b["v"] * b["c"]
             tok = j.get("next_page_token")
             if not tok:
                 break
@@ -102,6 +107,10 @@ def option_lookup(H, d, lo, hi):
                 np.maximum.accumulate(idx, out=idx)
                 cache[key] = (np.where(idx >= 0, c[np.maximum(idx, 0)], np.nan), tr)
         return cache[key]
+
+    def prem(k0, n):
+        return tuple(float(sum(v[:n].sum() for key, v in vol.items() if key[0] == side and abs(int(key[1:]) - k0) <= daydata.FLOW_NEAR)) for side in "CP")
+    opt.prem = prem
     return opt, len(res)
 
 
@@ -124,7 +133,8 @@ def build(H, days, sess, prev_close):
 
 def run(H, live):
     base, extra = load_raw(live)
-    have = base + extra[:-2]                        # the last two live rows are rebuilt (late data fills in)
+    old = next((n for n, r in enumerate(extra) if r.get("full") and "flow_imb" not in r), len(extra))   # rows from before the flow fields existed
+    have = base + extra[:max(0, min(old, len(extra) - 2))]      # those, and the last two live rows, are rebuilt (late data fills in)
     last = have[-1]["day"]
     now = datetime.now(ET)
     today = now.strftime("%Y-%m-%d")
