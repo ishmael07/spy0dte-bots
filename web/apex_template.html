@@ -68,12 +68,12 @@ td.r, th.r { text-align: right; }
     <h1>Apex</h1>
     <nav class="tabs"><a href="index.html">Learning bots</a><a href="apex.html" aria-current="page">Apex</a><a href="edge.html">Edge</a><a href="research.html">Research</a></nav>
   </header>
-  <div class="row" style="margin:0"><div class="seg" id="modeSeg"><button data-mode="balanced">Balanced</button><button data-mode="survival">Survival</button><button data-mode="aggressive">Aggressive</button></div><span class="mut" id="modeNote"></span></div>
+  <div class="row" style="margin:0"><div class="seg" id="viewSeg"><button data-view="real">Real broker fills</button><button data-view="sim">Simulation</button></div><div class="seg" id="modeSeg"><button data-mode="balanced">Balanced</button><button data-mode="survival">Survival</button><button data-mode="aggressive">Aggressive</button></div><span class="mut" id="modeNote"></span></div>
 
   <section class="hero">
     <div><span class="k">Right now</span><span class="state" id="state"></span><span class="s" id="upd"></span></div>
-    <div><span class="k">$500 paper account</span><span class="v" id="b500"></span><span class="s" id="d500"></span></div>
-    <div><span class="k">$100 paper account</span><span class="v" id="b100"></span><span class="s" id="d100"></span></div>
+    <div><span class="k" id="k500">$500 paper account</span><span class="v" id="b500"></span><span class="s" id="d500"></span></div>
+    <div><span class="k" id="k100">$100 paper account</span><span class="v" id="b100"></span><span class="s" id="d100"></span></div>
     <div><span class="k">Size today</span><span class="v" id="dial"></span><span class="s" id="imp"></span></div>
   </section>
 
@@ -145,6 +145,10 @@ function segs() {
     b.setAttribute("aria-pressed", b.dataset.mode === mode);
     b.onclick = () => { mode = b.dataset.mode; try { localStorage.setItem("apexMode", mode); } catch {} render(); renderHistory(); };
   }
+  for (const b of $("viewSeg").querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", b.dataset.view === view);
+    b.onclick = () => { view = b.dataset.view; render(); renderHistory(); };
+  }
   $("modeNote").textContent = MODE_NOTE[mode] || "";
   for (const id of ["capSeg", "capSeg2"]) for (const b of $(id).querySelectorAll("button")) {
     b.setAttribute("aria-pressed", +b.dataset.cap === cap);
@@ -164,6 +168,10 @@ function render() {
   for (const c of [500, 100]) {
     const key = `${mode}|${c}`;
     const L = (a.ledger && (a.ledger[key] || (mode === "aggressive" && a.ledger[c]))) || led[key] || { cash: c };
+    $("k" + c).textContent = `$${c} paper account` + (view === "sim" ? " · simulation" : "");
+    if (view === "sim") { const st = (D.sim || {})[key] || [], net = st.reduce((s, t) => s + (t.pnl || 0), 0);
+      $("b" + c).textContent = usd(c + net);
+      $("d" + c).innerHTML = `<span class="${net >= 0 ? "up" : "dn"}">${sgnUsd(net)}</span> simulated since Oct 9 · ${st.length} trades`; continue; }
     $("b" + c).textContent = usd(L.cash);
     const today = (a.trades || []).filter((t) => t.cap === c && tmode(t) === mode && t.booked).reduce((s, t) => s + (t.pnl || 0), 0);
     const tot = L.cash - c;
@@ -214,12 +222,12 @@ function render() {
     || `<li class="empty">${a.ai_on ? "No market-moving headlines yet." : "Turns on with the next job."}</li>`;
 }
 
-let eq, eqS;
+let eq, eqS, view = "real";      // always opens on real fills
 function renderHistory() {
-  const tr = ((D.real || {})[`${mode}|${cap}`] || []);
+  const tr = (((view === "sim" ? D.sim : D.real) || {})[`${mode}|${cap}`] || []);
   const closed = tr.filter((t) => t.pnl != null);
   const net = closed.reduce((s, t) => s + t.pnl, 0);
-  $("recH").innerHTML = `Track record · real fills · <span class="${net >= 0 ? "up" : "dn"}">${sgnUsd(net)}</span> over ${closed.length} trades`;
+  $("recH").innerHTML = `Track record · ${view === "sim" ? "simulation" : "real fills"} · <span class="${net >= 0 ? "up" : "dn"}">${sgnUsd(net)}</span> over ${closed.length} trades`;
   if (!eq) { eq = LightweightCharts.createChart($("equity"), Object.assign(baseOpts(), { timeScale: { borderColor: css("--line"), timeVisible: false } }));
     eqS = eq.addSeries(LightweightCharts.AreaSeries, { lineColor: css("--s1"), topColor: "rgba(57,135,229,.25)", bottomColor: "rgba(57,135,229,0)", lineWidth: 2 }); }
   let bal = cap; const pts = [{ time: tr.length ? tr[0].tIn - 3600 : 0, value: cap }];

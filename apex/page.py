@@ -1,6 +1,6 @@
 """Build the Apex tab (web/apex.html) from the runtime data. Run from alpaca/runtime (like export_paper.py).
-Static part: the real-fill ledger (the engine's own Alpaca paper orders) — the track record shows only those, never a
-simulation; live part: the page polls live.json (apex state + today's SPY bars) every ~70 s."""
+Static part: the real-fill ledger (the engine's own Alpaca paper orders) — the headline. A replay of the same rules on recorded
+prices sits behind the page's Simulation toggle, labelled as such; live part: the page polls live.json (apex state + today's SPY bars) every ~70 s."""
 import json
 import os
 import re
@@ -22,7 +22,29 @@ def main():
             k = k if "|" in k else f"aggressive|{k}"
             ledger[k] = dict(cash=v["cash"])
             real[k] = real_trades(v.get("trades") or [])
-    _rest(real, ledger, today)
+    _rest(real, ledger, today, simulated())
+
+
+def simulated():
+    """The same rules replayed on recorded option prices since Oct 9, compounding from the start. Shown only behind the
+    page's Simulation toggle, never as the headline. Empty if the recorded prices are not available."""
+    try:
+        import pandas as pd
+        from apex import core, sim as apex_sim
+        R = pd.read_pickle("data/paper_results.pkl")
+        m1 = R["m1"]
+        days = [d for d in R["days"] if d >= "2026-10-09"]
+        out = {}
+        for mode in core.MODES:
+            for cap in (100, 500):
+                out[f"{mode}|{cap}"] = [dict(day=x["day"], book=x.get("book", "ride"), side=x["side"], strike=x["strike"], qty=x["qty"], optIn=x["optIn"],
+                                             optOut=x["optOut"], pct=x["pct"], pnl=x["pnl"], why=x.get("why"),
+                                             tIn=int(m1.t[x["ei"]].timestamp()), tOut=int(m1.t[x["xi"]].timestamp()) + 60)
+                                        for x in apex_sim.run(m1, days, cap, mode=mode) if "ei" in x]
+        return out
+    except Exception as e:
+        print("apex simulation skipped:", repr(e)[:200])
+        return {}
 
 
 def _epoch(day, hms):
@@ -43,7 +65,7 @@ def real_trades(trades):
     return out
 
 
-def _rest(real, ledger, today):
+def _rest(real, ledger, today, sim):
     ap = f"data/live/apex_{today}.json"
     days = sorted(f[5:15] for f in os.listdir("data/live") if re.match(r"apex_\d{4}-\d\d-\d\d\.json$", f))
     if not os.path.exists(ap) and days:
@@ -51,7 +73,7 @@ def _rest(real, ledger, today):
     apex = json.load(open(ap)) if os.path.exists(ap) else None
     lt = json.load(open("data/live/live_today.json")) if os.path.exists("data/live/live_today.json") else {}
     from apex import core
-    data = dict(liveUrl=LIVE_URL, real=real, ledger=ledger, apex=apex, spy=lt.get("spy") or [], day=(apex or {}).get("day", today),
+    data = dict(liveUrl=LIVE_URL, real=real, sim=sim, ledger=ledger, apex=apex, spy=lt.get("spy") or [], day=(apex or {}).get("day", today),
                 marketOpen=bool(lt.get("marketOpen")), modes={m: core.MODES[m] for m in core.MODES}, primary=core.PRIMARY)
     tpl = open(os.path.join(ROOT, "web", "apex_template.html")).read()
     main_t = open(os.path.join(ROOT, "web", "template4.html")).read()
