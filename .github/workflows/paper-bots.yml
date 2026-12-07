@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  actions: write       # the hand-off step starts the next job
 
 concurrency:
   group: paper-bots
@@ -26,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
+      - run: echo "T0=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           ref: main          # latest state (orders, quotes) from the job before, not the trigger-time commit
@@ -59,3 +61,18 @@ jobs:
           python research/page.py docs/research.html || true
           git add alpaca/runtime/data/live docs || true
           git diff --cached --quiet || (git commit -q -m "apex final state" && (git push -q || (git pull -q --rebase -X ours && git push -q)))
+      # Hand-off: a job that ends (or dies) while the market is still open starts its successor itself, so the
+      # afternoon no longer depends on an outside timer (on 2026-12-07 the queued afternoon run failed to start and
+      # nothing traded from 14:59 to 15:34). Only after 10+ minutes of running, so a job that crashes at once cannot loop.
+      - name: Hand off to the next job
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          hm=$(TZ=America/New_York date +%H%M); dow=$(TZ=America/New_York date +%u)
+          ran=$(( $(date +%s) - ${T0:-$(date +%s)} ))
+          if [ "$dow" -le 5 ] && [ "$hm" -ge 0925 ] && [ "$hm" -lt 1555 ] && [ "$ran" -gt 600 ]; then
+            gh workflow run paper-bots.yml --ref main --repo "$GITHUB_REPOSITORY" && echo "started the next job"
+          else
+            echo "no hand-off (ET $hm, ran ${ran}s)"
+          fi
