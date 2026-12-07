@@ -1,6 +1,6 @@
 """Build the Apex tab (web/apex.html) from the runtime data. Run from alpaca/runtime (like export_paper.py).
-Static part: Apex v2's record on the recorded option prices since Oct 9 (paper.py 'live|apex|{cap}|half') and the
-real-fill ledger; live part: the page polls live.json (apex state + today's SPY bars) every ~70 s."""
+Static part: the real-fill ledger (the engine's own Alpaca paper orders) — the track record shows only those, never a
+simulation; live part: the page polls live.json (apex state + today's SPY bars) every ~70 s."""
 import json
 import os
 import re
@@ -8,45 +8,42 @@ import sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-import pandas as pd
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIVE_URL = "https://api.github.com/repos/ishmael07/spy0dte-bots/contents/live.json?ref=live"
 
 
 def main():
     today = datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
-    R = pd.read_pickle("data/paper_results.pkl")
-    m1 = R["m1"]
     sys.path.insert(0, ROOT)
-    from apex import core, sim as apex_sim
-    live_days = [d for d in R["days"] if d >= "2026-10-09"]
-    sim = {}
-    for mode in core.MODES:
-        sim[mode] = {}
-        for cap in (100, 500):
-            sim[mode][cap] = convert(apex_sim.run(m1, live_days, cap, mode=mode), m1)
-    ledger = {}
+    real, ledger = {}, {}
     led_p = "data/live/apex_ledger.json"
     if os.path.exists(led_p):
         for k, v in json.load(open(led_p)).items():
-            ledger[k if "|" in k else f"aggressive|{k}"] = dict(cash=v["cash"])
-    _rest(sim, ledger, today)
+            k = k if "|" in k else f"aggressive|{k}"
+            ledger[k] = dict(cash=v["cash"])
+            real[k] = real_trades(v.get("trades") or [])
+    _rest(real, ledger, today)
 
 
-def convert(trades, m1):
+def _epoch(day, hms):
+    return int(datetime.strptime(f"{day} {hms}", "%Y-%m-%d %H:%M:%S").replace(tzinfo=ZoneInfo("America/New_York")).timestamp())
+
+
+def real_trades(trades):
+    """The engine's own filled orders (Alpaca paper fills), oldest first. No simulated prices."""
     out = []
     for x in trades:
-        if "ei" not in x:
+        if x.get("fill_in") is None or not x.get("t_in"):
             continue
-        out.append(dict(day=x["day"], book=x.get("book", "ride"), side=x["side"], strike=x["strike"], qty=x["qty"], optIn=x["optIn"],
-                        optOut=x["optOut"], pct=x["pct"], pnl=x["pnl"], eq=x["eq"], why=x.get("why"),
-                        tIn=int(m1.t[x["ei"]].timestamp()), tOut=int(m1.t[x["xi"]].timestamp()) + 60))
+        done = x.get("pnl") is not None and x.get("fill_out") is not None
+        out.append(dict(day=x["day"], book=x.get("book") or "ride", side=x["side"], strike=x["strike"], qty=x.get("filled_qty") or x["qty"],
+                        optIn=x["fill_in"], optOut=x.get("fill_out"), pct=x.get("pct"), pnl=x.get("pnl") if done else None,
+                        why=x.get("why"), tIn=_epoch(x["day"], x["t_in"]), tOut=_epoch(x["day"], x.get("t_out") or x["t_in"])))
     out.sort(key=lambda t: t["tOut"])
     return out
 
 
-def _rest(sim, ledger, today):
+def _rest(real, ledger, today):
     ap = f"data/live/apex_{today}.json"
     days = sorted(f[5:15] for f in os.listdir("data/live") if re.match(r"apex_\d{4}-\d\d-\d\d\.json$", f))
     if not os.path.exists(ap) and days:
@@ -54,7 +51,7 @@ def _rest(sim, ledger, today):
     apex = json.load(open(ap)) if os.path.exists(ap) else None
     lt = json.load(open("data/live/live_today.json")) if os.path.exists("data/live/live_today.json") else {}
     from apex import core
-    data = dict(liveUrl=LIVE_URL, sim=sim, ledger=ledger, apex=apex, spy=lt.get("spy") or [], day=(apex or {}).get("day", today),
+    data = dict(liveUrl=LIVE_URL, real=real, ledger=ledger, apex=apex, spy=lt.get("spy") or [], day=(apex or {}).get("day", today),
                 marketOpen=bool(lt.get("marketOpen")), modes={m: core.MODES[m] for m in core.MODES}, primary=core.PRIMARY)
     tpl = open(os.path.join(ROOT, "web", "apex_template.html")).read()
     main_t = open(os.path.join(ROOT, "web", "template4.html")).read()
@@ -64,7 +61,7 @@ def _rest(sim, ledger, today):
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>\n')
     os.makedirs("web", exist_ok=True)
     open("web/apex.html", "w").write(head + page + "\n</body></html>")
-    print(f"apex page {len(page) / 1e3:.0f} KB · " + ", ".join(f"{m} {len(v[500])}" for m, v in sim.items()))
+    print(f"apex page {len(page) / 1e3:.0f} KB · real fills: " + ", ".join(f"{k} {len(v)}" for k, v in real.items()))
 
 
 if __name__ == "__main__":

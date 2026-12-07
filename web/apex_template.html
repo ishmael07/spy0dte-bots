@@ -91,7 +91,7 @@ td.r, th.r { text-align: right; }
   <section class="panel"><h2 id="newsH">News desk</h2><div id="brief"></div><ul class="log" id="news"></ul></section>
 
   <section class="panel">
-    <div class="row"><h2>Track record · this mode on recorded option prices since Oct 9</h2><div class="seg" id="capSeg2"><button data-cap="500">$500</button><button data-cap="100">$100</button></div></div>
+    <div class="row"><h2 id="recH">Track record · real fills</h2><div class="seg" id="capSeg2"><button data-cap="500">$500</button><button data-cap="100">$100</button></div></div>
     <div id="equity"></div>
     <div class="books" id="books" style="margin-top:14px"></div>
     <div class="tscroll" style="margin-top:14px"><table id="hist"></table></div>
@@ -216,20 +216,23 @@ function render() {
 
 let eq, eqS;
 function renderHistory() {
-  const tr = ((D.sim[mode] || {})[cap] || []);
+  const tr = ((D.real || {})[`${mode}|${cap}`] || []);
+  const closed = tr.filter((t) => t.pnl != null);
+  const net = closed.reduce((s, t) => s + t.pnl, 0);
+  $("recH").innerHTML = `Track record · real fills · <span class="${net >= 0 ? "up" : "dn"}">${sgnUsd(net)}</span> over ${closed.length} trades`;
   if (!eq) { eq = LightweightCharts.createChart($("equity"), Object.assign(baseOpts(), { timeScale: { borderColor: css("--line"), timeVisible: false } }));
     eqS = eq.addSeries(LightweightCharts.AreaSeries, { lineColor: css("--s1"), topColor: "rgba(57,135,229,.25)", bottomColor: "rgba(57,135,229,0)", lineWidth: 2 }); }
   let bal = cap; const pts = [{ time: tr.length ? tr[0].tIn - 3600 : 0, value: cap }];
-  for (const t of tr) { bal += t.pnl; pts.push({ time: t.tOut, value: +bal.toFixed(2) }); }
+  for (const t of closed) { bal += t.pnl; t.eq = bal; pts.push({ time: t.tOut, value: +bal.toFixed(2) }); }
   const byT = new Map(); for (const p of pts) byT.set(p.time, p); eqS.setData([...byT.values()].sort((x, y) => x.time - y.time)); eq.timeScale().fitContent();
   const by = {};
-  for (const t of tr) { const k = t.book.split("→")[0]; (by[k] ||= { n: 0, pnl: 0, w: 0 }); by[k].n++; by[k].pnl += t.pnl; by[k].w += t.pnl > 0; }
+  for (const t of closed) { const k = t.book.split("→")[0]; (by[k] ||= { n: 0, pnl: 0, w: 0 }); by[k].n++; by[k].pnl += t.pnl; by[k].w += t.pnl > 0; }
   $("books").innerHTML = ["ride", "orb", "pull", "fade"].map((k) => { const v = by[k] || { n: 0, pnl: 0, w: 0 };
     return `<div class="book"><b>${NAME[k]}</b><span class="v ${v.pnl >= 0 ? "up" : "dn"}">${sgnUsd(v.pnl)}</span><span class="mut">${v.n} trades · ${v.n ? Math.round(100 * v.w / v.n) : 0}% won</span></div>`; }).join("");
   $("hist").innerHTML = `<tr><th>Day</th><th>Play</th><th>Contract</th><th class="r">In</th><th class="r">Out</th><th class="r">Return</th><th class="r">P&amp;L</th><th class="r">Balance</th></tr>` +
     [...tr].reverse().map((t) => `<tr><td class="num">${t.day.slice(5)}</td><td>${esc(NAME[t.book] || t.book)}</td><td class="num"><span class="${t.side === "C" ? "up" : "dn"}">${t.side === "C" ? "C" : "P"}</span> ${t.strike} ×${t.qty}</td>
-      <td class="r num">${t.optIn.toFixed(2)}</td><td class="r num">${t.optOut.toFixed(2)}</td><td class="r num ${t.pct >= 0 ? "up" : "dn"}">${t.pct > 0 ? "+" : ""}${t.pct}%</td>
-      <td class="r num ${t.pnl >= 0 ? "up" : "dn"}">${sgnUsd(t.pnl)}</td><td class="r num">${usd(t.eq)}</td></tr>`).join("");
+      <td class="r num">${t.optIn.toFixed(2)}</td><td class="r num">${t.optOut == null ? "—" : t.optOut.toFixed(2)}</td><td class="r num ${t.pct >= 0 ? "up" : "dn"}">${t.pnl == null ? "—" : (t.pct > 0 ? "+" : "") + t.pct + "%"}</td>
+      <td class="r num ${t.pnl >= 0 ? "up" : "dn"}">${t.pnl == null ? "—" : sgnUsd(t.pnl)}</td><td class="r num">${t.pnl == null ? "—" : usd(t.eq)}</td></tr>`).join("");
 }
 
 async function poll() {
