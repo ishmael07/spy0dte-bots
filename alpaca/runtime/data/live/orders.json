@@ -7117,5 +7117,17 @@
 "status": "missed",
 "note": "entry 337 min old when first seen"
 }
+},
+"daily-500-261208-C724-4243": {
+"bot": "daily",
+"cap": 500,
+"symbol": "SPY261208C00724000",
+"day": "2026-12-08",
+"sim_in": 1.83,
+"qty": 2,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
 }
 }
