@@ -141,6 +141,13 @@ function render() {
   $("balK").textContent = (NAME[acct] + " account") + (view === "real" ? " · real broker fills" : " · simulation");
   $("bal").textContent = usd(bal);
   $("balS").innerHTML = `<span class="${cls(net)}">${sgn(net)} (${(100 * net / START).toFixed(1)}%)</span> <span class="mut">since ${esc(D.startDay)}, started with ${usd(START, 0)}</span>`;
+  // trades held to the close are booked at 4:00; until then show what they are worth if the index finished where it is now
+  const here = (t) => { const s = t.level_now, k = t.strike, w = t.width, c = view === "real" ? t.credit : t.sim_in; if (s == null || k == null || c == null || (view === "real" && !t.filled_qty)) return null;
+    const owe = t.play === "flow" ? (t.side === "C" ? Math.min(Math.max(s - k, 0), w) : Math.min(Math.max(k - s, 0), w)) : Math.min(Math.abs(s - k), w);
+    return (c - owe) * 100 * (t.qty || 1); };
+  const openNow = tr.filter((t) => !t.booked && t.play !== "ride").map(here).filter((v) => v != null);
+  if (openNow.length) { const o = openNow.reduce((a, b) => a + b, 0);
+    $("balS").innerHTML += `<br><span class="${cls(o)}">Open trade ${sgn(o)} if the index closes here</span> <span class="mut">→ ${usd(bal + o)} · booked at 4:00</span>`; }
   const day = E.day || D.day, td = closed.filter((t) => t.day === day), tnet = td.reduce((s, t) => s + (t[key()] || 0), 0);
   $("today").innerHTML = td.length ? `<span class="${cls(tnet)}">${sgn(tnet)}</span>` : "—";
   $("todayS").textContent = td.length ? `${td.length} trade${td.length > 1 ? "s" : ""} closed` : "no closed trade";
