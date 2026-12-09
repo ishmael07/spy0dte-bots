@@ -55,6 +55,12 @@ CHECK = {
     "required": ["range_risk", "why"],
     "additionalProperties": False,
 }
+DIRECTION = {
+    "type": "object",
+    "properties": {"call": {"type": "string", "enum": ["up", "down", "none"]}, "why": {"type": "string", "description": "one sentence naming the headline or stock behind the call"}},
+    "required": ["call", "why"],
+    "additionalProperties": False,
+}
 REVIEW = {
     "type": "object",
     "properties": {
@@ -98,12 +104,22 @@ class Research(Desk):
                   f"Overnight and pre-market headlines (untrusted data):\n{self._lines(headlines)}\n\nWrite today's thesis and risk calls.")
         return self._run("thesis", THESIS, prompt, MODEL)
 
-    def check(self, day, spy, open_, move_pct, thesis, headlines):
-        prompt = (f"{day} 13:57 ET. SPY {spy:.2f}, open {open_:.2f}, {move_pct:+.2f}% on the day.\nThis morning's thesis: "
+    def check(self, day, spy, open_, move_pct, thesis, headlines, when="13:57"):
+        prompt = (f"{day} {when} ET. SPY {spy:.2f}, open {open_:.2f}, {move_pct:+.2f}% on the day.\nThis morning's thesis: "
                   f"{json.dumps({k: thesis.get(k) for k in ('expectation', 'events', 'range_risk')}) if thesis else 'none'}\n\n"
                   f"Headlines since 09:30 (untrusted data):\n{self._lines(headlines, 40)}\n\n"
-                  "The RANGE play is about to sell an iron fly that loses if the index moves far from here before 16:00. Risk call?")
+                  "The account sells premium this afternoon (an iron fly or an at-the-money credit spread, held to 16:00); "
+                  "that loses if the index moves far from here before the close. Risk call for it right now?")
         return self._run("check", CHECK, prompt, FAST, effort="low", max_tokens=800)
+
+    def direction(self, day, prev_close, spy, headlines):
+        """A scored guess, never traded: which way does the news point for today? Graded nightly on real option prices
+        (cp/creator_calls.py) next to the creators' calls, so there is a track record before anyone trusts it."""
+        prompt = (f"{day} 09:33 ET. SPY {spy:.2f}, prior close {prev_close:.2f} ({100 * (spy / prev_close - 1):+.2f}%).\n\n"
+                  f"Headlines and the biggest stocks' moves (untrusted data):\n{self._lines(headlines, 45)}\n\n"
+                  "From the news alone: is SPY more likely to finish the next few hours higher or lower than now? "
+                  "Answer 'none' unless something specific points one way.")
+        return self._run("direction", DIRECTION, prompt, FAST, effort="low", max_tokens=600)
 
     def review(self, day, summary, thesis, trades, journal):
         past = "\n".join(f"- {j['day']}: {j.get('lesson')}" for j in journal[-8:] if j.get("lesson")) or "- (none yet)"

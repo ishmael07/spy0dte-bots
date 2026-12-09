@@ -103,6 +103,16 @@ def main():
     H = feed.load_keys(a.env)
     calls = json.load(open(PATH))
     today = datetime.now(ET)
+    # Edge's own 9:33 news read is scored on the same board (it is never traded): edge/engine.py stores it in the day's state
+    import glob
+    for f in sorted(glob.glob(os.path.join(ROOT, "alpaca", "runtime", "data", "live", "edge_20??-??-??.json"))):
+        try:
+            st = json.load(open(f))
+            nc = st.get("news_call") or {}
+            if nc.get("call") in ("up", "down") and not any(c["day"] == st["day"] and c["who"] == "Edge AI news read" for c in calls):
+                calls.append(dict(day=st["day"], who="Edge AI news read", where="Edge", url="", type="direction", dir=nc["call"], said=nc.get("why", "")[:300]))
+        except Exception:
+            continue
     for call in calls:
         done = datetime.fromisoformat(call["day"] + "T16:20:00").replace(tzinfo=ET)
         if "grade" in call or today < done:

@@ -9,8 +9,11 @@
               still positive at the costly-fill assumption out of sample, enough trades, and 95% sure the kept days beat the dropped ones.
   4. TRIAL    an idea that passes goes on live trial: it is scored on Edge's own real fills (would it have kept or
               dropped each trade?). After 20 kept trades it either passes the trial or fails it.
-  5. LOG      everything, pass or fail, goes to edge_lab.json and the Research page. Nothing changes Edge's rules:
-              an idea that passes the live trial waits for a human yes.
+  5. ADOPT    (since 2026-12-08, at the owner's request) an idea for the range / flow accounts that passes the live trial is
+              switched on by itself: edge_adopted.json, read by the engine before each trade. The trades it sits out are
+              still held in simulation; if they turn out better than the ones it keeps, the filter is switched off again.
+              The same file carries the stop rule: 40 real trades averaging a loss pauses the account.
+  6. LOG      everything, pass or fail, goes to edge_lab.json and the Research page.
 
   python3 edge/lab.py [--live DIR] [--n 2]
 """
@@ -164,9 +167,12 @@ def propose_grid(done, n):
 
 
 TRIAL_MIN = 20
+ROLLBACK_MIN = 10
+STOP_MIN = 40
+AUTO = ("range", "flow")      # accounts where a filter that passes everything is switched on without waiting (paper accounts; sat-out trades stay scored)
 
 
-def score(log, ledger):
+def score(log, ledger, today="9"):
     """Live trial: every idea that passed the backtest is scored on Edge's own real fills after the night it passed.
     For each real trade, would the filter have kept it? Compare kept vs dropped, dollars per contract."""
     for x in log:
@@ -175,18 +181,48 @@ def score(log, ledger):
         kept, dropped = [], []
         for t in (ledger.get(x["account"]) or {}).get("trades", []):
             v = (t.get("feat") or {}).get(x["feature"])
-            if not t.get("booked") or t.get("status") == "missed" or t.get("pnl") is None or t.get("day", "") <= x["day"] or v is None:
+            if not t.get("booked") or t.get("status") in ("missed", "filtered") or t.get("pnl") is None or t.get("day", "") <= x["day"] or v is None:
                 continue
             per = t["pnl"] / max(1, t.get("filled_qty") or t.get("qty") or 1)
             (kept if (v > x["thr"] if x["keep_when"] == "high" else v <= x["thr"]) else dropped).append(per)
         tr = dict(kept=len(kept), kept_avg=round(float(np.mean(kept)), 2) if kept else None, dropped=len(dropped), dropped_avg=round(float(np.mean(dropped)), 2) if dropped else None)
         x["trial"] = tr
-        if x.get("status") in ("adopted", "declined"):
+        if x.get("status") in ("declined", "revoked"):
+            continue
+        if x.get("status") == "adopted":
+            # ROLLBACK: after adoption the filter's sat-out trades are still held in simulation (shadow_pnl). If what it
+            # drops turns out better than what it keeps, it is switched off again.
+            since = x.get("adopted_day", "9")
+            trs = [t for t in (ledger.get(x["account"]) or {}).get("trades", []) if t.get("booked") and t.get("day", "") > since]
+            k2 = [t["pnl"] / max(1, t.get("filled_qty") or 1) for t in trs if t.get("status") not in ("missed", "filtered") and t.get("pnl") is not None]
+            d2 = [t["shadow_pnl"] / max(1, t.get("qty") or 1) for t in trs if t.get("status") == "filtered" and t.get("shadow_pnl") is not None]
+            x["after"] = dict(kept=len(k2), kept_avg=round(float(np.mean(k2)), 2) if k2 else None, dropped=len(d2), dropped_avg=round(float(np.mean(d2)), 2) if d2 else None)
+            if len(k2) >= ROLLBACK_MIN and len(d2) >= ROLLBACK_MIN and np.mean(d2) > np.mean(k2):
+                x["status"], x["revoked_day"] = "revoked", today
             continue
         if len(kept) >= TRIAL_MIN and len(dropped) >= 5:
-            x["status"] = "passed live trial, waiting for your yes" if tr["kept_avg"] > max(0, tr["dropped_avg"]) else "failed live trial"
+            if tr["kept_avg"] > max(0, tr["dropped_avg"]):
+                if x["account"] in AUTO:
+                    x["status"], x["adopted_day"] = "adopted", today
+                else:
+                    x["status"] = "passed live trial, waiting for your yes"
+            else:
+                x["status"] = "failed live trial"
         else:
             x["status"] = f"on live trial ({len(kept) + len(dropped)} real trades so far)"
+
+
+def adopted(log, ledger, today):
+    """What the engine reads each session (Edge.gate): the filters now switched on, and the accounts the stop rule has paused.
+    Stop rule (fixed 2026-12-07, before the first real trade): after 40 real trades, an account whose average is below zero stops."""
+    paused = []
+    for a, v in ledger.items():
+        r = [t["pnl"] / max(1, t.get("filled_qty") or 1) for t in v.get("trades", []) if t.get("booked") and t.get("filled_qty") and t.get("pnl") is not None]
+        if len(r) >= STOP_MIN and float(np.mean(r)) < 0:
+            paused.append(a)
+    return dict(updated=today, paused=paused,
+                filters=[dict(account=x["account"], feature=x["feature"], keep_when=x["keep_when"], thr=x["thr"], what=x["what"], key=x["key"], since=x.get("adopted_day"))
+                         for x in log if x.get("status") == "adopted"])
 
 
 def run(live, n=2, force=False):
@@ -223,9 +259,13 @@ def run(live, n=2, force=False):
         rec["status"] = "on live trial (0 real trades so far)" if r["verdict"] == "promising" else "rejected"
         log.append(rec)
         print(f"lab: {rec['key']:40} -> {rec['verdict']}  (" + ", ".join(c["name"] for c in rec["checks"] if not c["ok"]) + ")")
-    score(log, load(os.path.join(live, "edge_ledger.json"), {}))
+    ledger = load(os.path.join(live, "edge_ledger.json"), {})
+    score(log, ledger, today)
     json.dump(log, open(path + ".tmp", "w"), separators=(",", ":"))
     os.replace(path + ".tmp", path)
+    ad = adopted(log, ledger, today)
+    json.dump(ad, open(os.path.join(live, "edge_adopted.json"), "w"), separators=(",", ":"))
+    print(f"lab: {len(ad['filters'])} adopted filter(s), paused accounts: {ad['paused'] or 'none'}")
     return log
 
 

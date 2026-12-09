@@ -240,7 +240,8 @@ function render3() {
 function renderLab() {
   const L = [...(D.lab || [])].reverse(), tr = L.filter((x) => /on live trial/.test(x.status)).length, w = L.filter((x) => /waiting/.test(x.status)).length;
   $("labN").textContent = D.sessions || 687;
-  $("labH").textContent = L.length ? `${L.length} ideas tested. ${tr} on live trial, ${w} waiting for your yes.` : "First run is after the next close.";
+  const ad = L.filter((x) => x.status === "adopted").length, rv = L.filter((x) => x.status === "revoked").length;
+  $("labH").textContent = L.length ? `${L.length} ideas tested. ${tr} on live trial, ${ad} switched on by the desk, ${rv} switched off again${w ? `, ${w} waiting for your yes` : ""}.` : "First run is after the next close.";
   const cell = (r) => !r || r.mean == null ? "—" : `<b class="${cls(r.mean)}">${sgn(r.mean, 1)}</b> <span class="mut">${r.n} trades</span>`;
   $("lab").innerHTML = !L.length ? "" : `<tr><th>Night</th><th>Idea</th><th>From</th><th class="r">Current rule</th><th class="r">With the filter</th><th style="padding-left:28px">Verdict</th></tr>` +
     L.map((x) => { const s = x.stats["test|0.02"], fail = x.checks.filter((c) => !c.ok).map((c) => c.name);

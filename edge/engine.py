@@ -130,10 +130,31 @@ class Edge(Apex):
             os.replace(p + ".tmp", p)
         self.dirty = False
 
+    def gate(self, acct, feat=None):
+        """What the nightly research desk has switched on by itself (edge_adopted.json, written by edge/lab.py):
+        a paused account (the 40-trade stop rule) or an adopted filter that says today is a day to sit out.
+        -> reason string, or None to trade. Any problem reading the file means trade as usual."""
+        try:
+            p = os.path.join(LIVE, "edge_adopted.json")
+            ad = json.load(open(p)) if os.path.exists(p) else {}
+            if acct in ad.get("paused", []):
+                return "account paused by the stop rule (40 real trades averaging a loss)"
+            if feat is None:
+                return None
+            for f in ad.get("filters", []):
+                v = feat.get(f["feature"])
+                if f["account"] != ("flow" if acct.startswith("flow") else acct) or v is None:
+                    continue
+                if not (v > f["thr"] if f["keep_when"] == "high" else v <= f["thr"]):
+                    return f"adopted filter: {f['what']} is {'low' if f['keep_when'] == 'high' else 'high'} today"
+        except Exception:
+            pass
+        return None
+
     def risk(self, acct):
         """the AI's current risk call for an account: normal / reduce / skip"""
         r = (self.S.get("thesis") or {}).get(f"{'range' if acct.startswith('flow') else acct}_risk", "normal")
-        if acct == "range":
+        if acct == "range" or acct.startswith("flow"):        # the latest intraday news check applies to every premium-selling account
             c = (self.S.get("check") or {}).get("range_risk", "normal")
             r = min((r, c), key=lambda x: rules.AI_MULT.get(x, 1.0))
         return r
@@ -263,6 +284,9 @@ class Edge(Apex):
         stale = replay and minute_index(now_et()) - t["i"] > 3
         if not rules.ride_ok(self.imp):
             self.event(f"breakout {word} at {spot:.2f} — not traded: options too expensive today", kind="skip", replay=replay)
+            return
+        if self.gate("buy"):
+            self.event(f"breakout {word} at {spot:.2f} — not traded: {self.gate('buy')}", kind="skip", replay=replay)
             return
         rec = dict(tag=f"edge-buy-{self.ymd}", acct="buy", play="ride", day=self.today, side=side, bar=t["i"], spy_in=spot,
                    t_in=now_et().strftime("%H:%M:%S"), ai=self.risk("buy"))
@@ -479,6 +503,12 @@ class Edge(Apex):
         legs = [("sell", xsp(self.today, "C", k)), ("sell", xsp(self.today, "P", k)), ("buy", xsp(self.today, "C", k + w)), ("buy", xsp(self.today, "P", k - w))]
         rec.update(strike=k, width=w, qty=qty, xsp_in=round(level, 2), legs=[s for _, s in legs], mid_credit=round(mid, 3), nat_credit=round(nat, 3),
                    sim_in=round(mid - 4 * SIM_SLIP, 3), risk=round((w - (mid - FLY_STEPS[-1])) * 100 * qty, 2), step=0)
+        why = self.gate("range", rec.get("feat") or self.features("range"))
+        if why:                                      # not sent; the simulation holds it to the bell so the filter keeps being scored
+            rec.update(status="filtered", why=why, open_done=True, filled_qty=0)
+            self.L["range"]["trades"].append(rec)
+            self.event(f"14:00 range trade not taken — {why}", kind="skip")
+            return
         self.L["range"]["trades"].append(rec)
         self.event(f"SELL RANGE {qty}× XSP {k - w}/{k}/{k + w} iron fly — index {level:.2f}, mid credit {mid:.2f}, most it can lose ${rec['risk']:.0f}; held to the bell", kind="order")
         if self.dry:
@@ -570,6 +600,12 @@ class Edge(Apex):
         rec.update(side=side, strike=k, width=w, qty=qty, xsp_in=round(level, 2), legs=[xsp(self.today, side, k), xsp(self.today, side, kl)],
                    mid_credit=round(m, 3), nat_credit=round(nat, 3), sim_in=round(m - 2 * SIM_SLIP, 3),
                    risk=round((w - (m - FLY_STEPS[-1])) * 100 * qty, 2), step=0, flow=fl, feat=dict(self.features("flow"), flow_imb=fl["imb"], abs_flow_imb=abs(fl["imb"])))
+        why = self.gate(acct, rec["feat"])
+        if why:
+            rec.update(status="filtered", why=why, open_done=True, filled_qty=0)
+            self.L[acct]["trades"].append(rec)
+            self.event(f"{hm} flow trade not taken — {why}", kind="skip")
+            return
         self.L[acct]["trades"].append(rec)
         self.event(f"SELL {name[:-1].upper()} SPREAD {qty}× XSP {k}/{kl} — ${fl['calls']:.0f}M of calls vs ${fl['puts']:.0f}M of puts traded, so {name} are the crowded side; "
                    f"mid credit {m:.2f}, most it can lose ${rec['risk']:.0f}; held to the bell", kind="order")
@@ -622,7 +658,7 @@ class Edge(Apex):
                     self.fly_send(rec)
                 else:
                     rec["open_done"] = True
-        if rec.get("open_done") and not rec.get("filled_qty") and not rec.get("booked"):
+        if rec.get("open_done") and not rec.get("filled_qty") and not rec.get("booked") and rec.get("status") != "filtered":
             # never filled: the simulation still holds the trade to the bell, so the gap shows the miss
             rec.update(status="missed", why="order never filled at an acceptable credit")
         if now_et().hour * 100 + now_et().minute >= 1600 and rec.get("open_done") and not rec.get("booked"):
@@ -645,6 +681,8 @@ class Edge(Apex):
             rec["why"] = "settled at the bell"
         else:
             rec["pnl"] = 0.0
+        if rec.get("status") == "filtered":          # a trade the adopted filter sat out: keep its would-have-been result, book nothing
+            rec["shadow_pnl"], rec["sim_pnl"] = rec["sim_pnl"], 0.0
         self.event(f"{rec['play']} settled: index {s:.2f} vs {rec['strike']} → owes {due:.2f} of the {rec.get('credit', rec['sim_in']):.2f} credit", kind="exit")
         self.book(rec["acct"], rec)
 
@@ -698,7 +736,7 @@ class Edge(Apex):
             if self.desk.wanted(a):
                 out.append(a)
         # company press releases first, then the market-level headlines (edge/wire.py), newest last
-        return list(reversed(out))[-30:] + wire.market(hours)
+        return list(reversed(out))[-30:] + wire.market(hours) + wire.movers(self.H)
 
     async def brief(self):
         try:
@@ -740,16 +778,32 @@ class Edge(Apex):
             bad.append("broker"); brk = f"broker failed {e!r}"[:80]
         self.event(f"self-check {'FAILED: ' + ', '.join(bad) if bad else 'passed'} — {flow}; {chain}; {news}; {brk}", **(dict(kind="error") if bad else {}))
 
-    async def precheck(self):
+    async def precheck(self, when="13:57", loud=True):
+        """news watch: every 15 minutes, and right before each afternoon trade, the AI re-reads the headlines and the biggest
+        stocks' moves. It can only cut or cancel the premium-selling trades (never add, never pick direction)."""
         try:
             A = self.lanes["A"]
+            heads = self.S.get("news", [])[-15:] + await asyncio.to_thread(wire.market, 4.6, 25) + await asyncio.to_thread(wire.movers, self.H)
             out = await asyncio.to_thread(self.desk.check, self.today, self.tick or A.c[-1], A.o0, 100 * ((self.tick or A.c[-1]) / A.o0 - 1),
-                                          self.S.get("thesis"), self.S.get("news", [])[-15:] + await asyncio.to_thread(wire.market, 4.6, 25))
+                                          self.S.get("thesis"), heads, when)
             if out:
-                self.S["check"] = out
-                self.event(f"13:57 risk check: range {out['range_risk']} — {out['why']}", kind="ai")
+                was = (self.S.get("check") or {}).get("range_risk", "normal")
+                self.S["check"] = dict(out, t=when)
+                if loud or out["range_risk"] != was:
+                    self.event(f"{when} news check: {out['range_risk']} — {out['why']}", kind="ai")
         except Exception as e:
-            self.event(f"risk check error {e!r}"[:200])
+            self.event(f"news check error {e!r}"[:200])
+
+    async def news_call(self):
+        """9:33 scored guess from the news (never traded): graded nightly on the creator scoreboard"""
+        try:
+            _, pc, _, _ = await asyncio.to_thread(self.history)
+            out = await asyncio.to_thread(self.desk.direction, self.today, pc, self.tick or self.lanes["A"].c[-1], await asyncio.to_thread(self.headlines, 18))
+            if out:
+                self.S["news_call"] = out
+                self.event(f"news read (scored, not traded): {out['call']} — {out['why']}", kind="ai")
+        except Exception as e:
+            self.event(f"news read error {e!r}"[:200])
 
     async def review(self):
         A = self.lanes["A"] if self.lanes else None
@@ -800,9 +854,14 @@ class Edge(Apex):
             if not self.S.get("preflight") and 1005 <= hm < 1250 and self.lanes:
                 self.S["preflight"] = True
                 asyncio.create_task(asyncio.to_thread(self.preflight))
-            if not done["check"] and 1357 <= hm < 1400 and self.lanes and not self.trade("range") and rules.range_ok(self.today, self.imp):
-                done["check"] = True
-                asyncio.create_task(self.precheck())
+            if "news_call" not in self.S and not done.get("call") and 933 <= hm < 935 and self.lanes and self.desk.on:
+                done["call"] = True
+                asyncio.create_task(self.news_call())
+            # news watch: 12:57 and 13:57 (right before the trades) are always logged; the quarter-hours only when the call changes
+            slot = "12:57" if 1257 <= hm < 1300 else "13:57" if 1357 <= hm < 1400 else f"{hm // 100}:{hm % 100:02d}" if 945 <= hm <= 1530 and hm % 100 in (0, 15, 30, 45) else None
+            if slot and done.get("slot") != slot and self.lanes and self.desk.on and self.today not in rules.FOMC and not getattr(self, "half_day", False):
+                done["slot"] = slot
+                asyncio.create_task(self.precheck(slot, loud=slot in ("12:57", "13:57")))
             try:
                 self.track_settle()
                 if any(not t.get("booked") for t in self.today_trades()):
