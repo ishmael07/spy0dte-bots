@@ -427,7 +427,9 @@ def summarize(cfg, ds, cov, sig, T, eligible, dev, hold, folds, P):
         limits=[
             "Agreement between rule families is a proxy for shared simple rules, not proof that real traders or AI agents took those trades.",
             "Unlike the castle contest, the market has no known opponent pool or fixed payoff table; nothing here maps the contest result to SPY.",
-            "Quotes are Alpaca 'indicative' minute snapshots (not NBBO, no sizes, no quote timestamps); fills are an approximation.",
+            {"synthetic fixture": "Prices are SYNTHETIC (generated); this run demonstrates mechanics only.",
+             "quote snapshot approximation": "Quotes are minute snapshots without verified NBBO status (Alpaca 'indicative' for the repo files); fills are an approximation.",
+             }.get(ds.tier, f"Data tier: {ds.tier}."),
             "Volume/open interest, dealer gamma and GEX are not used; the optional LLM panel and volume-concentration signal were not built.",
         ])
 
