@@ -5,3 +5,7 @@ alpaca/runtime/*
 !alpaca/runtime/data/
 alpaca/runtime/data/*
 !alpaca/runtime/data/live/
+
+# crowding lab run folders (local only; contain vendor-derived quote data)
+runs/
+.pytest_cache/

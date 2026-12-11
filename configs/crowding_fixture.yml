@@ -1,0 +1,72 @@
+# SYNTHETIC FIXTURE config — same frozen rules as configs/crowding.yml, generated data. Tests and demo only.
+# Written before any backtest result on real data was looked at. Changing anything below after looking at the
+# holdout turns the old holdout into development data (see research/crowding/README.md).
+experiment: crowding_v1_fixture
+rules_version: crowding-rules-v1
+
+data:
+  source: fixture                         # SYNTHETIC: generated in memory, see research/crowding/fixtures.py
+  fixture: {seed: 7, start: "2025-06-02", sessions: 40}
+  live_dir: alpaca/runtime/data/live      # quotes_D.json + spy_1m_D.json written by alpaca/feed.py
+  vendor: alpaca
+  underlying_feed: iex                    # alpaca/feed.py pulls IEX 1-minute bars
+  option_feed: synthetic
+  # record_quotes() stores a poll under the minute *before* the poll ("HH:MM" UTC), so the snapshot was seen
+  # somewhere in [key+60s, key+120s). We use the latest possible time so no fill uses a quote before it existed.
+  quote_obs_lag_seconds: 120
+  # backfill_quotes() writes option *trade* closes as [close, close]. bid == ask is therefore treated as a
+  # back-filled trade print (excluded); a genuinely locked market cannot be told apart in this file format.
+  treat_locked_as_trade_print: true
+  multiplier: 100
+
+session:
+  exit_buffer_min: 10                     # hard exit = actual close - 10 min (15:50 ET, 12:50 ET on half-days)
+  entry_cutoff_min_before_hard_exit: 20   # no new signal inside the last 20 min before the hard exit
+  morning_end_et: "12:00"
+
+crowd:
+  families:                               # one total vote per family; variants are averaged inside a family
+    orb: [orb15_state, orb30_state]
+    ema_vwap: [ema9_vwap_3m_new]
+    trend: [repo_supertrend_5m, repo_supertrend_15m]
+    meanrev: [vwap_z2_fade_1m, rsi14_5m_revert]
+  min_families: 3
+  threshold: 0.75                         # |score| >= 0.75 is "crowded"
+  rearm_below: 0.50                       # a new same-direction event needs |score| < 0.50 (or a direction flip) first
+  sensitivity_thresholds: [0.5, 0.625, 0.75, 0.875, 1.0]   # development sessions only, diagnostic
+
+execution:
+  signal_to_order_delay_s: 60
+  max_entry_wait_s: 180
+  max_exit_wait_s: 180
+  atm_lookback_s: 300                     # a strike is "available as of the signal" if it had a valid quote in the last 5 min
+  max_spread_abs: 0.15                    # accept a quote if spread <= max(abs, pct * mid)
+  max_spread_pct_of_mid: 0.35
+  min_ask: 0.05
+  require_size: true                      # sizes are not stored by alpaca/feed.py -> run is labeled size-unavailable/exploratory
+  fee_per_contract_side: 0.65
+  slippage_grid: [0.0, 0.02, 0.05]        # extra adverse $/share per side
+  headline_slippage: 0.02
+  primary_horizon_min: 15
+  secondary_horizons_min: [5, 30]
+  forward_return_horizons_min: [5, 15, 30]
+
+baselines:
+  # independent trend-only baseline (own schedule, not the crowd's timing): every 30 min from 10:00 ET until the
+  # entry cutoff, buy in the direction of the session's move since the open if |move| >= 0.10%.
+  trend_only: {first_et: "10:00", every_min: 30, min_move_pct: 0.10}
+
+evaluation:
+  holdout_fraction: 0.20                  # last ~20% of eligible sessions, untouched final block
+  walkforward_test_sessions: 6
+  walkforward_purge_sessions: 1
+  bootstrap_reps: 2000
+  seed: 20261211
+  placebo_reps: 20
+  coverage_min_session: 0.50              # share of 5-min buckets with a valid near-ATM call AND put quote
+  bar_coverage_min: 0.95
+  gates:
+    min_quote_sessions: 30
+    min_eval_sessions: 15
+    min_matched_filled_events: 50
+    eval_scope: holdout                   # strict: only the untouched final block counts as evidence
