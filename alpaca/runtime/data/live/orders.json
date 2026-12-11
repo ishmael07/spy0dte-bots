@@ -7319,5 +7319,29 @@
 },
 "sim_out": 0.38,
 "pnl": -3.0
+},
+"noise_plus-100-261211-C707-4254": {
+"bot": "noise_plus",
+"cap": 100,
+"symbol": "SPY261211C00707000",
+"day": "2026-12-11",
+"sim_in": 2.33,
+"qty": 5,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
+},
+"noise_plus-500-261211-C707-4254": {
+"bot": "noise_plus",
+"cap": 500,
+"symbol": "SPY261211C00707000",
+"day": "2026-12-11",
+"sim_in": 2.33,
+"qty": 5,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
 }
 }
