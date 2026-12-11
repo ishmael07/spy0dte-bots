@@ -7297,5 +7297,27 @@
 "status": "missed",
 "note": "entry 9 min old when first seen"
 }
+},
+"sniped1-500-261211-P693-17309": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261211P00693000",
+"day": "2026-12-11",
+"sim_in": 0.32,
+"qty": 1,
+"buy": {
+"id": "3318f991-6fff-4e02-8602-8c3867a6c880",
+"status": "filled",
+"fill": 0.22,
+"filled_qty": 1
+},
+"sell": {
+"id": "acec739a-7c32-4bf2-b3c6-f65a8e11287b",
+"status": "filled",
+"fill": 0.19,
+"filled_qty": 1
+},
+"sim_out": 0.38,
+"pnl": -3.0
 }
 }
