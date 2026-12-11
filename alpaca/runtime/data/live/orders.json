@@ -7343,5 +7343,29 @@
 "status": "missed",
 "note": "entry 7 min old when first seen"
 }
+},
+"noise-100-261211-C708-4259": {
+"bot": "noise",
+"cap": 100,
+"symbol": "SPY261211C00708000",
+"day": "2026-12-11",
+"sim_in": 2.24,
+"qty": 2,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
+},
+"noise-500-261211-C708-4259": {
+"bot": "noise",
+"cap": 500,
+"symbol": "SPY261211C00708000",
+"day": "2026-12-11",
+"sim_in": 2.24,
+"qty": 4,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
 }
 }
