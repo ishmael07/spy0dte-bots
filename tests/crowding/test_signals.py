@@ -108,3 +108,13 @@ def test_calendar_half_days_holidays_and_dst():
     assert CAL.open_close("2026-11-02")[0].isoformat() == "2026-11-02T14:30:00+00:00"   # EST
     with pytest.raises(ValueError):
         CAL.is_session("2031-01-02")
+
+
+def test_base_entries_are_in_session_changes_only():
+    from research.crowding import backtest
+    sig = pd.DataFrame(dict(session=["a"] * 4 + ["b"] * 3, et_hm=list("0123456"), close=1.0,
+                            v_x=[1.0, 1.0, -1.0, 0.0, -1.0, np.nan, 1.0],
+                            crowded=False, direction=0, in_entry_window=True))
+    e = backtest.base_events(sig, "x", ["a", "b"])
+    # a: first row skipped, flip to -1 at row 2; b: first row skipped, missing -> +1 at row 6
+    assert list(e.index) == [2, 6] and list(e["direction"]) == [-1, 1]

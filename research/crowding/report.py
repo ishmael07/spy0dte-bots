@@ -65,7 +65,7 @@ td:first-child,th:first-child{text-align:left}.l{text-align:left}
 .controls label{font-size:12px;color:var(--text-secondary)}select,input{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary)}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .icon{font-weight:700;margin-right:4px}.pass{color:var(--good)}.fail{color:var(--critical)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.grid2>div{min-width:0}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
 svg text{fill:var(--text-secondary);font-size:11px}.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);
  border-radius:8px;padding:6px 9px;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.15);display:none;z-index:30;white-space:nowrap}
 .hmcell{stroke:var(--surface-1);stroke-width:2}.neg{color:var(--critical)}.limits li{margin:3px 0}
@@ -100,7 +100,9 @@ Unresolved exits (no exit quote) stay in the denominator at a conservative bound
 <div class="card"><svg id="hm" width="100%" height="230"></svg><div class="small muted" id="hmnote"></div></div>
 
 <div class="grid2">
-<div><h2>Paired comparisons (per-session differences)</h2><div class="card scroll"><table id="pairtab"></table></div></div>
+<div><h2>Paired comparisons (per-session differences)</h2><div class="card scroll"><table id="pairtab"></table></div>
+<div class="small muted">Mean per-session difference in total net $ at headline cost, 95% session bootstrap. trend_only trades on its own
+schedule (about 10 times per session), so "− trend_only" rows mostly reflect how often each arm trades, not per-trade quality.</div></div>
 <div><h2>Cost sensitivity &amp; best-day removal</h2><div class="card scroll"><table id="senstab"></table></div>
 <h2>SPY forward returns at events (diagnostic)</h2><div class="card"><table id="fwdtab"></table></div></div>
 </div>
@@ -153,8 +155,11 @@ function render(){
  const arms=['no_trade','follow','fade','trend_only','placebo_pooled'];
  const sw=a=>COLORS[a]?`<span class="sw" style="background:${COLORS[a]}"></span>`:'';
  let h='<tr>'+HEAD.map(x=>`<th>${x}</th>`).join('')+'</tr>';
- for(const a of arms){const r=sel(a,(a==='trend_only'||a==='placebo_pooled'||a==='no_trade')&&st.horizon!==S.primary_horizon_min?{horizon:S.primary_horizon_min}:{});
-  if(r)h+=rowOf(r,sw(a)+a+(a!=='no_trade'&&a!=='follow'&&a!=='fade'&&st.horizon!==S.primary_horizon_min?' (primary horizon)':''))}
+ for(const a of arms){const own=(a==='trend_only'||a==='placebo_pooled');if(own&&st.sample==='common')continue;
+  const r=sel(a,(own||a==='no_trade')&&st.horizon!==S.primary_horizon_min?{horizon:S.primary_horizon_min}:{});
+  if(r)h+=rowOf(r,sw(a)+a+(own?' <span class="muted small">('+(a==='trend_only'?'own fixed schedule':'random timing/direction')+(st.horizon!==S.primary_horizon_min?', primary horizon':'')+')</span>':''))}
+ if(st.sample==='common')h+=`<tr><td class="l muted" colspan="14">trend_only and placebo trade their own times, so they have no matched "common" sample — switch to sample = full to see them.</td></tr>`;
+ if(st.slippage!==S.headline_slippage)h+=`<tr><td class="l muted" colspan="14">95% CIs are computed at the headline cost ($${S.headline_slippage.toFixed(2)} slippage) only.</td></tr>`;
  const pl=S.placebo[st.scope];if(pl)h+=`<tr><td class="l muted" colspan="14">placebo spread across ${pl.reps} seeded reps (full sample, headline cost): mean ${fd(pl.mean)}, 5–95%: ${fd(pl.p05)} to ${fd(pl.p95)} per trade</td></tr>`;
  $('armtab').innerHTML=h;
  let b='<tr>'+HEAD.map(x=>`<th>${x}</th>`).join('')+'</tr>';
@@ -177,8 +182,9 @@ function drawEquity(){
 function line(svg,series,key,sess,ylab){
  const W=svg.clientWidth||900,H=+svg.getAttribute('height'),m={l:62,r:14,t:10,b:24},iw=W-m.l-m.r,ih=H-m.t-m.b;
  const all=Object.values(series).flat().map(p=>p[key]);let lo=Math.min(0,...all),hi=Math.max(0,...all);if(lo===hi){hi+=1}
+ const raw=(hi-lo)/4,mag=10**Math.floor(Math.log10(raw)),stp=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw);lo=Math.floor(lo/stp)*stp;hi=Math.ceil(hi/stp)*stp;const nt=Math.round((hi-lo)/stp);
  const x=i=>m.l+(sess.length<2?iw/2:i*iw/(sess.length-1)),y=v=>m.t+ih-(v-lo)/(hi-lo)*ih;
- let s='';for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${v.toFixed(0)}</text>`}
+ let s='';for(let k=0;k<=nt;k++){const v=lo+stp*k;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${v.toFixed(0)}</text>`}
  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--text-secondary)" stroke-width="1"/>`;
  const step=Math.max(1,Math.ceil(sess.length/8));sess.forEach((d,i)=>{if(i%step===0)s+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${d.slice(5)}</text>`});
  s+=`<text x="12" y="${m.t+ih/2}" transform="rotate(-90 12 ${m.t+ih/2})" text-anchor="middle">${ylab}</text>`;
@@ -196,7 +202,7 @@ function drawHM(){const mode=$('hmmode').value,per=$('hmper').value,svg=$('hm');
  $('hmnote').textContent=mode==='fwd'?'Mean SPY return over the next '+S.primary_horizon_min+' min in the crowd\'s direction, every non-abstaining minute of eligible sessions (all periods; options not involved). Cells with fewer than 5 readings are faded.':
   'Mean net $ per follow trade (primary exit, headline cost). Cells with fewer than 5 trades are faded.';
  const tbs=[...new Set(rows.map(r=>r.tb))].sort(),sbs=[...new Set(rows.map(r=>r.sb))].sort().reverse();
- const W=svg.clientWidth||900,m={l:70,t:8,b:22,r:10},cw=(W-m.l-m.r)/Math.max(1,tbs.length),ch=Math.min(36,(230-m.t-m.b)/Math.max(1,sbs.length));
+ const W=svg.clientWidth||900,m={l:110,t:8,b:22,r:10},cw=(W-m.l-m.r)/Math.max(1,tbs.length),ch=Math.min(36,(230-m.t-m.b)/Math.max(1,sbs.length));
  const mx=Math.max(1e-9,...rows.filter(r=>r.count>=5).map(r=>Math.abs(r.mean||0)));
  const color=v=>{const t=Math.max(-1,Math.min(1,v/mx));return `color-mix(in oklab, var(${t<0?'--div-neg':'--div-pos'}) ${Math.round(Math.abs(t)*100)}%, var(--div-mid))`};
  let s='';sbs.forEach((b,j)=>{s+=`<text x="${m.l-6}" y="${m.t+j*ch+ch/2+4}" text-anchor="end">|score| ${b}</text>`});
@@ -207,7 +213,7 @@ function drawHM(){const mode=$('hmmode').value,per=$('hmper').value,svg=$('hm');
  svg.querySelectorAll('rect').forEach(el=>{el.onmousemove=e=>showTip(e,el.dataset.t);el.onmouseleave=hideTip})}
 $('hmmode').onchange=drawHM;$('hmper').onchange=drawHM;
 // static tables
-const tab=(id,cols,rows,fmt={})=>{$(id).innerHTML='<tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+cols.map((c,i)=>`<td class="${i===0?'l':''}">${fmt[c]?fmt[c](r[c],r):esc(r[c]??'–')}</td>`).join('')+'</tr>').join('')};
+const tab=(id,cols,rows,fmt={})=>{$(id).innerHTML='<tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+cols.map((c,i)=>`<td class="${i===0||(typeof r[c]==='string'&&!fmt[c])||Array.isArray(r[c])?'l':''}">${fmt[c]?fmt[c](r[c],r):esc(r[c]??'–')}</td>`).join('')+'</tr>').join('')};
 tab('pairtab',['scope','comparison','mean','lo','hi','n_sessions'],S.paired.filter(r=>r.n_sessions),{mean:fd,lo:fd,hi:fd});
 const sens=Object.entries(S.sensitivity).map(([k,v])=>Object.assign({key:k},Object.fromEntries(Object.entries(v.cost).map(([c,x])=>['slip '+c,x])),{'ex-best-day':v.exclude_best_day?v.exclude_best_day.exp_per_trade:null,'best day':v.exclude_best_day?v.exclude_best_day.best_day:null}));
 tab('senstab',sens.length?Object.keys(sens[0]):[],sens,Object.fromEntries(Object.keys(sens[0]||{}).filter(k=>k.startsWith('slip')||k==='ex-best-day').map(k=>[k,fd])));

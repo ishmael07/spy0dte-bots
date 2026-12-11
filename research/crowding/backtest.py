@@ -111,10 +111,12 @@ def event_table(sig, eligible, prefix="crowd"):
 
 
 def base_events(sig, variant, eligible):
-    """A base strategy's own entries: its vote turns to +1/-1 from anything else (0, missing, opposite)."""
+    """A base strategy's own entries: inside a session its vote turns to +1/-1 from 0, missing or the opposite.
+    The session's first minute is never an entry (the state carried over from yesterday is not a new signal)."""
     v = sig[f"v_{variant}"]
     prev = v.groupby(sig["session"]).shift(1)
-    trig = v.isin([1.0, -1.0]) & (prev.isna() | (prev != v))
+    first = sig["session"].ne(sig["session"].shift(1))
+    trig = v.isin([1.0, -1.0]) & (prev.isna() | (prev != v)) & ~first
     e = sig[trig & sig["in_entry_window"] & sig["session"].isin(eligible)].copy()
     e["direction"] = e[f"v_{variant}"].astype(int)
     e["event_id"] = [f"{variant}|{s}|{h}" for s, h in zip(e["session"], e["et_hm"])]
