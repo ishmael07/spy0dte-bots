@@ -7713,5 +7713,113 @@
 },
 "sim_out": 0.4,
 "pnl": 9.0
+},
+"sniper_plus-500-261215-P688-4243": {
+"bot": "sniper_plus",
+"cap": 500,
+"symbol": "SPY261215P00688000",
+"day": "2026-12-15",
+"sim_in": 0.26,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 82 min old when first seen"
+}
+},
+"sniper_plus_scalp-100-261215-P686-4243": {
+"bot": "sniper_plus_scalp",
+"cap": 100,
+"symbol": "SPY261215P00686000",
+"day": "2026-12-15",
+"sim_in": 0.19,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 82 min old when first seen"
+}
+},
+"sniper_pp_scalp-100-261215-P686-4243": {
+"bot": "sniper_pp_scalp",
+"cap": 100,
+"symbol": "SPY261215P00686000",
+"day": "2026-12-15",
+"sim_in": 0.19,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 82 min old when first seen"
+}
+},
+"sniper_ppp-500-261215-P687-4243": {
+"bot": "sniper_ppp",
+"cap": 500,
+"symbol": "SPY261215P00687000",
+"day": "2026-12-15",
+"sim_in": 0.23,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 82 min old when first seen"
+}
+},
+"time-500-261215-P687-4243": {
+"bot": "time",
+"cap": 500,
+"symbol": "SPY261215P00687000",
+"day": "2026-12-15",
+"sim_in": 0.23,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 82 min old when first seen"
+}
+},
+"sniped1-500-261215-P687-18064": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261215P00687000",
+"day": "2026-12-15",
+"sim_in": 0.3,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 68 min old when first seen"
+}
+},
+"sniped1-500-261215-P686-18114": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261215P00686000",
+"day": "2026-12-15",
+"sim_in": 0.32,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 18 min old when first seen"
+}
+},
+"noise-100-261215-P691-4259": {
+"bot": "noise",
+"cap": 100,
+"symbol": "SPY261215P00691000",
+"day": "2026-12-15",
+"sim_in": 0.97,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
+},
+"noise-500-261215-P694-4259": {
+"bot": "noise",
+"cap": 500,
+"symbol": "SPY261215P00694000",
+"day": "2026-12-15",
+"sim_in": 1.96,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
 }
 }
