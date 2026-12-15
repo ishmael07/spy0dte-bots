@@ -7547,5 +7547,17 @@
 "status": "missed",
 "note": "entry 7 min old when first seen"
 }
+},
+"sniped1-500-261215-P689-18049": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261215P00689000",
+"day": "2026-12-15",
+"sim_in": 0.28,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 6 min old when first seen"
+}
 }
 }
