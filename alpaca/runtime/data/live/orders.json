@@ -7845,5 +7845,53 @@
 "status": "missed",
 "note": "entry 8 min old when first seen"
 }
+},
+"noise-100-261215-P692-4271": {
+"bot": "noise",
+"cap": 100,
+"symbol": "SPY261215P00692000",
+"day": "2026-12-15",
+"sim_in": 0.61,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
+},
+"noise-500-261215-P695-4271": {
+"bot": "noise",
+"cap": 500,
+"symbol": "SPY261215P00695000",
+"day": "2026-12-15",
+"sim_in": 1.58,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
+},
+"noise_plus-100-261215-P695-4271": {
+"bot": "noise_plus",
+"cap": 100,
+"symbol": "SPY261215P00695000",
+"day": "2026-12-15",
+"sim_in": 1.58,
+"qty": 2,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
+},
+"noise_plus-500-261215-P695-4271": {
+"bot": "noise_plus",
+"cap": 500,
+"symbol": "SPY261215P00695000",
+"day": "2026-12-15",
+"sim_in": 1.58,
+"qty": 2,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
 }
 }
