@@ -7667,5 +7667,51 @@
 "status": "missed",
 "note": "entry 9 min old when first seen"
 }
+},
+"noise_plus-100-261215-P695-4254": {
+"bot": "noise_plus",
+"cap": 100,
+"symbol": "SPY261215P00695000",
+"day": "2026-12-15",
+"sim_in": 2.45,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 8 min old when first seen"
+}
+},
+"noise_plus-500-261215-P695-4254": {
+"bot": "noise_plus",
+"cap": 500,
+"symbol": "SPY261215P00695000",
+"day": "2026-12-15",
+"sim_in": 2.45,
+"qty": 2,
+"buy": {
+"status": "missed",
+"note": "entry 8 min old when first seen"
+}
+},
+"sniped1-500-261215-P688-18114": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261215P00688000",
+"day": "2026-12-15",
+"sim_in": 0.43,
+"qty": 1,
+"buy": {
+"id": "d858e9f1-6f62-49ad-809d-48bb2bdc1265",
+"status": "filled",
+"fill": 0.44,
+"filled_qty": 1
+},
+"sell": {
+"id": "525cc273-77e0-49b7-b38a-9f4915b44462",
+"status": "filled",
+"fill": 0.53,
+"filled_qty": 1
+},
+"sim_out": 0.4,
+"pnl": 9.0
 }
 }
