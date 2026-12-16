@@ -8081,9 +8081,17 @@
 "qty": 1,
 "buy": {
 "id": "bfca64d1-a44a-4924-b04c-1cdc18eb4ae8",
-"status": "new",
-"fill": null,
-"filled_qty": 0
-}
+"status": "filled",
+"fill": 0.17,
+"filled_qty": 1
+},
+"sell": {
+"id": "ee572131-5ae9-41de-b392-6c8fe739bd60",
+"status": "filled",
+"fill": 0.14,
+"filled_qty": 1
+},
+"sim_out": 0.1,
+"pnl": -3.0
 }
 }
