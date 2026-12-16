@@ -7975,5 +7975,101 @@
 },
 "sim_out": 0.2,
 "pnl": 1.0
+},
+"sniped1-500-261216-P682-18445": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261216P00682000",
+"day": "2026-12-16",
+"sim_in": 0.23,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 6 min old when first seen"
+}
+},
+"daily-500-261216-P691-4244": {
+"bot": "daily",
+"cap": 500,
+"symbol": "SPY261216P00691000",
+"day": "2026-12-16",
+"sim_in": 2.25,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 8 min old when first seen"
+}
+},
+"sniper-100-261216-P679-4245": {
+"bot": "sniper",
+"cap": 100,
+"symbol": "SPY261216P00679000",
+"day": "2026-12-16",
+"sim_in": 0.31,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
+},
+"sniper-500-261216-P688-4245": {
+"bot": "sniper",
+"cap": 500,
+"symbol": "SPY261216P00688000",
+"day": "2026-12-16",
+"sim_in": 2.0,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
+},
+"sniper_plus-500-261216-P678-4245": {
+"bot": "sniper_plus",
+"cap": 500,
+"symbol": "SPY261216P00678000",
+"day": "2026-12-16",
+"sim_in": 0.27,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
+},
+"sniper_pp-500-261216-P682-4245": {
+"bot": "sniper_pp",
+"cap": 500,
+"symbol": "SPY261216P00682000",
+"day": "2026-12-16",
+"sim_in": 0.57,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
+},
+"sniper_plus_scalp-500-261216-P686-4245": {
+"bot": "sniper_plus_scalp",
+"cap": 500,
+"symbol": "SPY261216P00686000",
+"day": "2026-12-16",
+"sim_in": 1.36,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
+},
+"sniper_pp_scalp-500-261216-P685-4245": {
+"bot": "sniper_pp_scalp",
+"cap": 500,
+"symbol": "SPY261216P00685000",
+"day": "2026-12-16",
+"sim_in": 1.03,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 7 min old when first seen"
+}
 }
 }
