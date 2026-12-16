@@ -8093,5 +8093,65 @@
 },
 "sim_out": 0.1,
 "pnl": -3.0
+},
+"sniper_plus_scalp-100-261216-P677-4245": {
+"bot": "sniper_plus_scalp",
+"cap": 100,
+"symbol": "SPY261216P00677000",
+"day": "2026-12-16",
+"sim_in": 0.22,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 83 min old when first seen"
+}
+},
+"sniper_ppp-500-261216-P677-4245": {
+"bot": "sniper_ppp",
+"cap": 500,
+"symbol": "SPY261216P00677000",
+"day": "2026-12-16",
+"sim_in": 0.22,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 83 min old when first seen"
+}
+},
+"time-500-261216-P677-4245": {
+"bot": "time",
+"cap": 500,
+"symbol": "SPY261216P00677000",
+"day": "2026-12-16",
+"sim_in": 0.22,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 83 min old when first seen"
+}
+},
+"sniped1-500-261216-P677-18443": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261216P00677000",
+"day": "2026-12-16",
+"sim_in": 0.22,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 88 min old when first seen"
+}
+},
+"sniped1-500-261216-P677-18491": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261216P00677000",
+"day": "2026-12-16",
+"sim_in": 0.2,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 40 min old when first seen"
+}
 }
 }
