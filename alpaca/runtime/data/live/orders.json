@@ -8153,5 +8153,41 @@
 "status": "missed",
 "note": "entry 40 min old when first seen"
 }
+},
+"sniped1-500-261216-P680-18435": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261216P00680000",
+"day": "2026-12-16",
+"sim_in": 0.26,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 190 min old when first seen"
+}
+},
+"sniped1-500-261216-P679-18443": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261216P00679000",
+"day": "2026-12-16",
+"sim_in": 0.22,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 182 min old when first seen"
+}
+},
+"sniped1-500-261216-P679-18511": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261216P00679000",
+"day": "2026-12-16",
+"sim_in": 0.17,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 114 min old when first seen"
+}
 }
 }
