@@ -7953,5 +7953,27 @@
 "status": "missed",
 "note": "entry 246 min old when first seen"
 }
+},
+"sniped1-500-261216-P681-18435": {
+"bot": "sniped1",
+"cap": 500,
+"symbol": "SPY261216P00681000",
+"day": "2026-12-16",
+"sim_in": 0.25,
+"qty": 1,
+"buy": {
+"id": "d67093ee-f57e-43ea-bbfb-b934444329c8",
+"status": "filled",
+"fill": 0.23,
+"filled_qty": 1
+},
+"sell": {
+"id": "c28f8524-cbd0-42c5-b28c-1ba0ce12b701",
+"status": "filled",
+"fill": 0.24,
+"filled_qty": 1
+},
+"sim_out": 0.2,
+"pnl": 1.0
 }
 }
