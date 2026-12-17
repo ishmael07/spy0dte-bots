@@ -41,6 +41,11 @@ def build(H, today, path="data/live/live_today.json"):
                 L[name] = json.load(open(p))
             except ValueError:
                 pass
+    try:
+        with open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "docs", "pulse-live.json")) as src:
+            L["pulse"] = json.load(src)
+    except (OSError, ValueError):
+        pass
     L["pushed"] = int(time.time())
     return L
 

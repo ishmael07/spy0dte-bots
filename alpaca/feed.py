@@ -99,7 +99,7 @@ def refresh_today(H, today):
     return b
 
 
-def record_quotes(H, today, spot, width=10):
+def record_quotes(H, today, spot, width=10, observation=None):
     """Snapshot every 0DTE contract within ±width strikes of spot; store bid/ask under the minute just completed."""
     j = _get(H, f"{DATA}/v1beta1/options/snapshots/SPY", dict(feed="indicative", expiration_date=today,
              strike_price_gte=str(int(spot) - width), strike_price_lte=str(int(spot) + width + 1), limit=1000))
@@ -107,14 +107,24 @@ def record_quotes(H, today, spot, width=10):
     minute = (now - timedelta(minutes=1)).strftime("%H:%M")       # quote at hh:mm:0x ≈ close of minute hh:mm-1
     path = f"data/live/quotes_{today}.json"
     log = json.load(open(path)) if os.path.exists(path) else {}
+    if observation is not None:
+        observation.update(time=now.isoformat(), quotes={})
     for sym, snap in (j.get("snapshots") or {}).items():
         q = snap.get("latestQuote") or {}
         bid, ask = q.get("bp"), q.get("ap")
         if not ask:
             continue
         key = f"{sym[-9]}{int(sym[-8:]) // 1000}"          # SPY261009C00775000 → C775
+        if observation is not None and sym.startswith("SPY" + today[2:].replace("-", "")) and sym.endswith("000"):
+            try:
+                age = (now - datetime.fromisoformat(q["t"].replace("Z", "+00:00"))).total_seconds()
+                if 0 <= age <= 120:
+                    observation["quotes"][key] = [bid or 0.0, ask]
+            except (TypeError, ValueError, KeyError, AttributeError):
+                pass
         log.setdefault(key, {})[minute] = [bid or 0.0, ask]
-    json.dump(log, open(path, "w"))
+    with open(path, "w") as target:
+        json.dump(log, target)
     return len(j.get("snapshots") or {})
 
 

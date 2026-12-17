@@ -102,12 +102,19 @@ def engine(start, H=None, today=None, trade=False):
     return "\n".join(order_log + [out.stdout.strip()])
 
 
-def poll(H, today, start, trade=False, live=False):
+def poll(H, today, start, trade=False, live=False, next_close=None):
     bars = feed.refresh_today(H, today)
     if not bars:
         return "no bars yet"
     spot = float(bars[-1]["c"])
-    n = feed.record_quotes(H, today, spot)
+    observation = {}
+    n = feed.record_quotes(H, today, spot, observation=observation)
+    if live and next_close:
+        try:
+            from pulse import live as pulse
+            pulse.poll(today, bars, observation, next_close)
+        except Exception as e:
+            print("Pulse snapshot skipped:", repr(e), flush=True)
     t = time.time()
     summary = engine(start, H, today, trade)
     if live:
@@ -150,7 +157,7 @@ def main():
                     print("backfill error:", repr(e), flush=True)
         if c["is_open"]:
             try:
-                print(now.strftime("%H:%M:%S"), poll(H, today, a.start, a.orders, live=bool(a.publish_every)), flush=True)
+                print(now.strftime("%H:%M:%S"), poll(H, today, a.start, a.orders, live=bool(a.publish_every), next_close=c.get("next_close")), flush=True)
                 polls += 1
                 if a.publish_every and polls % a.publish_every == 0:
                     publish(f"paper poll {today} {now.strftime('%H:%M')} ET")
@@ -160,6 +167,12 @@ def main():
             print("market closed:", c.get("next_open"))
         no_session_today = not c["is_open"] and c["next_open"][:10] != today and polls == 0
         out_of_time = a.max_minutes and (time.time() - began) / 60 > a.max_minutes
+        if not c["is_open"] and a.publish_every:
+            try:
+                from pulse import live as pulse
+                pulse.after_close(now)
+            except Exception as e:
+                print("Pulse close skipped:", repr(e), flush=True)
         if no_session_today and not a.once:
             print("no session today; next open", c["next_open"])
             return

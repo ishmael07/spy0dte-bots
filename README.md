@@ -16,3 +16,7 @@ data. **Paper money only — no real orders.** Results: see the GitHub Pages sit
 - Strategy specs: `strategies/`.
 
 Not financial advice. 0DTE options can lose 100% of the premium quickly.
+
+## Pulse paper desk
+
+[Pulse](https://ishmael07.github.io/spy0dte-bots/pulse.html) adds an isolated $500 daily SPY 0DTE simulation, a selective comparison, a forward news and risk monitor, and the [trade audit](pulse/README.md). It submits no orders. Its frozen backtest is separate from the market-hours account.

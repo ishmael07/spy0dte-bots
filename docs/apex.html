@@ -91,11 +91,12 @@ td.r, th.r { text-align: right; }
 .fact { border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 4px; }
 .fact .v { font: 600 24px var(--f-num); }
 .note { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+nav.tabs, header nav { display:flex; flex-wrap:wrap; max-width:100%; }
 </style>
 <div class="wrap">
   <header>
     <h1>Apex</h1>
-    <nav class="tabs"><a href="index.html">Learning bots</a><a href="apex.html" aria-current="page">Apex</a><a href="edge.html">Edge</a><a href="research.html">Research</a></nav>
+    <nav class="tabs"><a href="index.html">Learning bots</a><a href="apex.html" aria-current="page">Apex</a><a href="edge.html">Edge</a><a href="research.html">Research</a><a href="pulse.html">Pulse</a></nav>
   </header>
   <div class="row" style="margin:0"><div class="seg" id="viewSeg"><button data-view="real">Real broker fills</button><button data-view="sim">Simulation</button></div><div class="seg" id="modeSeg"><button data-mode="balanced">Balanced</button><button data-mode="survival">Survival</button><button data-mode="aggressive">Aggressive</button></div><span class="mut" id="modeNote"></span></div>
 

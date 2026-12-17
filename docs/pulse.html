@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse · SPY 0DTE desk</title>
+<link rel="stylesheet" href="pulse.css">
+<script src="pulse.js" defer></script>
+</head>
+<body>
+<main>
+<header>
+ <a class="brand" href="pulse.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#244bea"/><path d="M4 18h7l4-10 5 18 4-11 2 3h4" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" fill="none"/></svg>Pulse</a>
+ <nav><a href="index.html">Learning bots</a><a href="apex.html">Apex</a><a href="edge.html">Edge</a><a href="research.html">Research</a><a href="pulse.html" aria-current="page">Pulse</a></nav>
+</header>
+<div class="heading"><div><p class="kicker">SPY &nbsp;/&nbsp; 0DTE &nbsp; · &nbsp; PAPER ONLY</p><h1>Quant desk</h1></div>
+<div class="views" role="group" aria-label="View">
+<button data-view="replay" aria-pressed="true">Backtest</button><button data-view="forward">Forward desk</button><button data-view="bots">Bot audit</button><button data-view="study">Research</button>
+</div></div>
+<div id="message" role="status">Loading the archived sessions…</div>
+<section id="replay" hidden>
+ <div class="options">
+  <div class="switch" role="group" aria-label="Entry policy"><button data-mode="daily" aria-pressed="true">Daily</button><button data-mode="selective">Selective</button></div>
+  <label>Run<select id="segment"><option value="full">Oct 9 – Dec 16</option><option value="restart">Nov 12 restart</option></select></label>
+  <label>Slippage<select id="slip"><option value="2">2¢ / side</option><option value="5">5¢ / side</option></select></label>
+  <label>Data<select id="source"><option value="strict">Two-sided</option><option value="mixed">Include backfills</option></select></label>
+  <a href="pulse-trades.csv" download>Trade CSV ↓</a>
+ </div>
+ <div class="grid">
+  <article class="performance">
+   <div id="metrics"></div>
+   <div id="graph" tabindex="0" role="group" aria-label="Account value. Use the left and right arrow keys to inspect a session."></div>
+   <div class="legend"><span>Pulse</span><span>SPY shares</span><span>$500 start</span><small>USD · 2026</small></div>
+  </article>
+  <aside class="brief"><div class="row"><h2>Forward desk</h2><span class="status">Waiting</span></div>
+   <div id="preview"></div>
+   <button class="link" data-view="forward">Open decision log →</button>
+  </aside>
+ </div>
+ <div class="warning" id="check"></div>
+ <article id="inspector">
+   <div class="row"><h2>Session review</h2><div class="dates"><button id="prev" aria-label="Previous session">‹</button><select aria-label="Session" id="day"></select><button id="next" aria-label="Next session">›</button></div></div>
+   <div id="review"></div>
+   <details><summary id="others"></summary><div id="comparisons"></div></details>
+ </article>
+ <article><div class="row"><h2>Trade ledger</h2><select id="filter" aria-label="Show trades"><option value="all">All sessions</option><option value="wins">Winners</option><option value="loss">Losses</option><option value="pass">Skipped</option></select></div><div id="trades"></div></article>
+</section>
+<section id="forward" hidden>
+ <div class="row"><h2>Forward paper account</h2><span class="status">Waiting</span></div>
+ <p id="stamp"></p><div id="current"></div>
+ <article><h2>Risk review</h2><div id="learning"></div></article>
+ <article><h2>Settled sessions</h2><div id="forwardRows"></div></article>
+ <p>The market-hours job writes observations to GitHub. This page checks for updates about every 90 seconds. Data can arrive late. Disconnected sessions are never replayed into this ledger.</p>
+</section>
+<section id="bots" hidden>
+ <h2>Where the money went</h2>
+ <p id="reconcile"></p><div class="options">
+ <label>Window<select id="phase"><option value="live">Oct 9 – Dec 16</option><option value="dry">Oct 5–8 replay</option></select></label>
+ <label>Account<select id="cap"><option>500</option><option>100</option></select></label>
+ <label>Size<select id="size"><option value="half">50%</option><option value="quarter">25%</option><option value="all">100%</option></select></label>
+ <label>Rule<select id="rule"><option value="">Unrestricted</option><option value="|cash">Cash</option><option value="|pdt">PDT model</option></select></label>
+ </div>
+ <div id="leader"></div><p class="fine">Sizing labels follow the original site. CombinedBot uses sleeves. Apex sizes internally. Cells with no archive show a dash. Click a bot for the $500 reference audit.</p>
+ <article id="diagnosis"></article>
+ <article><h2>Broker paper ledgers</h2><p>Apex began Nov 6. Edge began Dec 7 and uses XSP for range and flow. These periods and instruments differ from the SPY replay.</p><div id="books"></div></article>
+ <article><h2>How the 13 leaderboard bots exited</h2><p>Default $500 accounts at 50%. These bots share signals, so rows overlap. Exits describe what happened after a signal and cannot predict an entry.</p><div id="exits"></div></article>
+</section>
+<section id="study" hidden>
+ <h2>What held up in the archive</h2>
+ <div id="findings"></div>
+ <article><h2>How Pulse trades</h2>
+ <ol><li>From 9:45 ET, compare the move from the open with the session’s high–low range. If it covers at least 60% and the price is on the same side of volume-weighted average price (VWAP), follow the move.</li>
+ <li>Daily can instead trade toward VWAP from noon. Selective waits for confirmation all day. Both stop opening positions 55 minutes before the close.</li>
+ <li>Choose one same-day call or put nearest the money within $10 of SPY. Pay at most 20% of cash or $125, whichever is lower. Halve that cap on Fed decision days. Check the ask again on a later observation.</li>
+ <li>Queue a sale when the bid halves, gives up 40% from a peak of at least 2× entry, or reaches the last 30 minutes. Use the next valid bid. A missing exit costs the full debit in the simulation.</li></ol>
+ <p>The replay charges $0.65 per contract each way plus the selected slippage on each side. At 5¢ the budget can change the chosen strike or eliminate a trade. The strict sample rejects zero, locked and crossed quotes. The mixed sample also accepts equal-price rows, which include backfilled trade closes. Neither is an execution record.</p>
+ <p>Only the Fed calendar affects the historical news filter. The forward account also reads incoming headlines and the existing Edge briefing. It tests smaller budgets on new data. Their benefit remains unproved.</p></article>
+ <article><h2>Strategy search</h2><p>All candidates use the same starting cash. The first 24 days informed the timing and setup. The later days were inspected during development, including the risk rules. Treat both as exploratory. The forward ledger is separate.</p>
+ <p>Drive follows the open-to-now move. Fade takes the opposite side. Choice fades toward VWAP immediately when unconfirmed. Daily waits until noon for that fallback. Probe halves its fallback budget. Selective skips the fallback. The loss brake halves the budget after four or more losses and a net loss over five trades.</p><div id="trials"></div></article>
+ <article><h2>Reading and data</h2>
+ <p><a href="https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf">Zarattini, Aziz &amp; Barbon</a> test SPY momentum in shares. <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2440866">Gao et al.</a> examine the first and last half hours. Neither supplies the option price an entry has to beat.</p>
+ <p><a href="https://www.paris-december.eu/sites/default/files/papers/2024/paper-rodrigo-hizmeri.pdf">Almeida, Freire &amp; Hizmeri</a> study intraday risk premiums on index options. <a href="https://academic.oup.com/jrssig/article/18/6/22/7038278">Bailey &amp; López de Prado</a> explain selection bias. Multiple configurations can make luck look repeatable.</p>
+ <p><a href="https://docs.alpaca.markets/us/docs/historical-option-data">Alpaca feed definitions</a> · <a href="https://finance.yahoo.com/quote/%5EGSPC/history/">S&amp;P 500 price history</a> · <a href="https://www.finra.org/investors/insights/zeroing-in-options-trading-strategy">FINRA on 0DTE</a> · <a href="https://github.com/ishmael07/spy0dte-bots/tree/main/pulse">Audit and source</a></p></article>
+</section>
+<footer>Research only · No Pulse broker orders · Same-day options can lose the entire premium. All times Eastern.</footer>
+</main></body></html>
