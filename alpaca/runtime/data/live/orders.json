@@ -8333,5 +8333,17 @@
 "status": "missed",
 "note": "entry 10 min old when first seen"
 }
+},
+"noise_plus-500-261218-C727-4280": {
+"bot": "noise_plus",
+"cap": 500,
+"symbol": "SPY261218C00727000",
+"day": "2026-12-18",
+"sim_in": 0.85,
+"qty": 17,
+"buy": {
+"status": "missed",
+"note": "entry 13 min old when first seen"
+}
 }
 }
