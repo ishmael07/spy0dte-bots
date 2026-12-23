@@ -8417,5 +8417,29 @@
 "status": "missed",
 "note": "entry 14 min old when first seen"
 }
+},
+"noise-500-261223-C731-4247": {
+"bot": "noise",
+"cap": 500,
+"symbol": "SPY261223C00731000",
+"day": "2026-12-23",
+"sim_in": 1.57,
+"qty": 3,
+"buy": {
+"status": "missed",
+"note": "entry 11 min old when first seen"
+}
+},
+"noise_plus-500-261223-C731-4247": {
+"bot": "noise_plus",
+"cap": 500,
+"symbol": "SPY261223C00731000",
+"day": "2026-12-23",
+"sim_in": 1.57,
+"qty": 6,
+"buy": {
+"status": "missed",
+"note": "entry 11 min old when first seen"
+}
 }
 }
