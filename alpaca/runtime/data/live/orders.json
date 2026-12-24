@@ -8441,5 +8441,17 @@
 "status": "missed",
 "note": "entry 11 min old when first seen"
 }
+},
+"daily-500-261224-C738-4243": {
+"bot": "daily",
+"cap": 500,
+"symbol": "SPY261224C00738000",
+"day": "2026-12-24",
+"sim_in": 1.05,
+"qty": 3,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
 }
 }
