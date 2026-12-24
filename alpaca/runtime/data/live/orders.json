@@ -8465,5 +8465,17 @@
 "status": "missed",
 "note": "entry 9 min old when first seen"
 }
+},
+"noise-500-261224-C740-4253": {
+"bot": "noise",
+"cap": 500,
+"symbol": "SPY261224C00740000",
+"day": "2026-12-24",
+"sim_in": 0.54,
+"qty": 6,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
 }
 }
