@@ -8501,5 +8501,17 @@
 "status": "missed",
 "note": "entry 9 min old when first seen"
 }
+},
+"noise_plus-500-261230-P733-4381": {
+"bot": "noise_plus",
+"cap": 500,
+"symbol": "SPY261230P00733000",
+"day": "2026-12-30",
+"sim_in": 1.19,
+"qty": 4,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
 }
 }
