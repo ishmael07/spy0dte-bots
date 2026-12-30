@@ -8513,5 +8513,29 @@
 "status": "missed",
 "note": "entry 9 min old when first seen"
 }
+},
+"noise-500-261230-P732-4385": {
+"bot": "noise",
+"cap": 500,
+"symbol": "SPY261230P00732000",
+"day": "2026-12-30",
+"sim_in": 1.08,
+"qty": 3,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
+},
+"noise_plus-500-261230-P732-4387": {
+"bot": "noise_plus",
+"cap": 500,
+"symbol": "SPY261230P00732000",
+"day": "2026-12-30",
+"sim_in": 1.05,
+"qty": 5,
+"buy": {
+"status": "missed",
+"note": "entry 9 min old when first seen"
+}
 }
 }
