@@ -8586,6 +8586,10 @@
 "status": "filled",
 "fill": 0.16,
 "filled_qty": 1
+},
+"sell": {
+"status": "flattened",
+"note": "closed by 3:50 pm safety net"
 }
 },
 "noise_plus-500-261231-P726-4449": {
