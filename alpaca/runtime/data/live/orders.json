@@ -8755,5 +8755,29 @@
 "status": "missed",
 "note": "entry 8 min old when first seen"
 }
+},
+"sniper_plus-100-261231-P709-4454": {
+"bot": "sniper_plus",
+"cap": 100,
+"symbol": "SPY261231P00709000",
+"day": "2026-12-31",
+"sim_in": 0.08,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 116 min old when first seen"
+}
+},
+"sniper_pp-100-261231-P709-4454": {
+"bot": "sniper_pp",
+"cap": 100,
+"symbol": "SPY261231P00709000",
+"day": "2026-12-31",
+"sim_in": 0.08,
+"qty": 1,
+"buy": {
+"status": "missed",
+"note": "entry 116 min old when first seen"
+}
 }
 }
